@@ -183,7 +183,8 @@ test('missão pelo teclado: o editor logo no começo do Tab, a alça move a jane
   }
   await expect(conteudo).toBeFocused();
   expect(paradas.filter((p) => /^Mover .* para /.test(p))).toEqual([]);
-  expect(paradas.length).toBeLessThanOrEqual(16); // eram 22
+  expect(paradas.filter((p) => p === 'Ocultar missão')).toHaveLength(1);
+  expect(paradas.filter((p) => p !== 'Ocultar missão').length).toBeLessThanOrEqual(16);
 
   // A alça: uma parada por janela, e as setas mudam a janela de lugar.
   const alca = page.getByRole('button', { name: 'Mover a janela Missão' });

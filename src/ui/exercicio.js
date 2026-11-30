@@ -100,8 +100,8 @@ export function montarExercicio(raiz, item) {
   raiz.innerHTML = `
     <div class="ex${temArquivos ? '' : ' ex-so-terminal'}">
       <header class="ex-topo">
-        <button type="button" class="botao-icone" data-acao="alternar-missao" aria-controls="quadro-missao" aria-expanded="true" aria-label="${ocultarMissao}" title="${ocultarMissao}">${icone('painel-lateral')}</button>
         <a class="voltar" href="#/${item.secao ?? 'trilha'}">${icone('voltar')}<span class="visualmente-oculto">${['troubleshooting', 'plantao'].includes(item.secao) ? t('Voltar ao') : t('Voltar à')} </span>${voltarPara}</a>
+        <button type="button" class="botao-icone" data-acao="alternar-missao" aria-controls="quadro-missao" aria-expanded="true" aria-label="${ocultarMissao}" title="${ocultarMissao}">${icone('painel-lateral')}</button>
         <h1>${escapar(item.titulo)}</h1>
         ${item.projeto ? `<span class="chip chip-projeto">${icone('arvore')} ${escapar(item.projeto.titulo)} · ${t('etapa {etapa} de {total}', item.projeto)}</span>` : ''}
         ${item.dificuldade ? `<span class="chip chip-${item.dificuldade}">${t(DIFICULDADE[item.dificuldade])}</span>` : ''}${xp ? `<span class="chip">${xp} XP</span>` : ''}
