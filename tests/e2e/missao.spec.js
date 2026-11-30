@@ -43,6 +43,60 @@ test('missão de terminal: escala pelo kubectl e entrega', async ({ page }) => {
   await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
 });
 
+test('recolher a missão põe editor e terminal lado a lado e preserva o trabalho', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('#/ex/n0-primeiro-pod');
+  const missao = page.getByRole('region', { name: 'Missão', exact: true });
+  const arquivos = page.getByRole('region', { name: 'Arquivos' });
+  const paineis = page.getByRole('region', { name: 'Terminal e cluster' });
+  const vida = missao.getByRole('tab', { name: 'Na vida real' });
+  await vida.click();
+  const antes = await arquivos.boundingBox();
+  const editor = arquivos.locator('.cm-content');
+  await editor.press('Home');
+  await page.keyboard.insertText('# rascunho\n');
+  const entrada = paineis.getByRole('textbox', { name: /aluno@kube-learn/ });
+  await entrada.fill('kubectl get pods');
+
+  const ocultar = page.getByRole('button', { name: 'Ocultar missão' });
+  await expect(ocultar).toHaveAttribute('aria-expanded', 'true');
+  const posicaoDoBotao = await ocultar.boundingBox();
+  await ocultar.press('Enter');
+  const mostrar = page.getByRole('button', { name: 'Mostrar missão' });
+  await expect(mostrar).toHaveAttribute('aria-expanded', 'false');
+  await expect(mostrar).toBeFocused();
+  expect(await mostrar.boundingBox()).toEqual(posicaoDoBotao);
+  await expect(missao).toBeHidden();
+  const esquerda = await arquivos.boundingBox();
+  const direita = await paineis.boundingBox();
+  expect(esquerda.y).toBe(direita.y);
+  expect(esquerda.x + esquerda.width).toBeLessThan(direita.x);
+  expect(esquerda.height).toBeGreaterThan(antes.height);
+  await expect(editor).toContainText('# rascunho');
+  await expect(entrada).toHaveValue('kubectl get pods');
+  await entrada.press('Enter');
+
+  await mostrar.click();
+  await expect(vida).toHaveAttribute('aria-selected', 'true');
+  expect(await arquivos.boundingBox()).toMatchObject({ x: antes.x, width: antes.width, height: antes.height });
+  await expect(paineis.getByRole('log')).toContainText('kubectl get pods');
+  expect(await page.evaluate(() => localStorage.getItem('kube-learn:janelas'))).toBeNull();
+});
+
+test('no celular, a missão recolhida libera espaço para o terminal', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('#/ex/n1-diario');
+  const terminal = page.getByRole('region', { name: 'Terminal e cluster' });
+  const antes = await terminal.boundingBox();
+  await page.getByRole('button', { name: 'Ocultar missão' }).click();
+  await expect(page.getByLabel('A senha')).toBeHidden();
+  const depois = await terminal.boundingBox();
+  expect(depois.y).toBeLessThan(antes.y);
+  expect(depois.width).toBeGreaterThanOrEqual(antes.width);
+  await page.getByRole('button', { name: 'Mostrar missão' }).click();
+  await expect(page.getByLabel('A senha')).toBeVisible();
+});
+
 test('terminal: erro com a caixa "Na vida real", Tab completa e painel do cluster', async ({ page }) => {
   await page.goto('#/livre');
   const entrada = page.getByRole('textbox', { name: /aluno@kube-learn/ });

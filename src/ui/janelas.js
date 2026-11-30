@@ -170,12 +170,15 @@ const NOMES = {
  * (o editor e o terminal continuam como estavam).
  */
 export function montarJanelas(raiz, janelas, { aoMudar } = {}) {
-  const ids = Object.keys(janelas);
+  const idsComMissao = Object.keys(janelas);
+  let ids = idsComMissao;
   let arrumacao = normalizar(ler(CHAVE), ids);
+  let arrumacaoComMissao = null;
   const quadros = {};
   for (const id of ids) {
     const q = document.createElement('section');
     q.className = 'janela';
+    q.id = `quadro-${id}`;
     q.dataset.janela = id;
     q.setAttribute('aria-labelledby', `janela-${id}`);
     q.innerHTML = `
@@ -206,6 +209,7 @@ export function montarJanelas(raiz, janelas, { aoMudar } = {}) {
       });
       raiz.append(coluna);
     });
+    if (arrumacaoComMissao) raiz.append(quadros.missao);
     // Seta sem efeito (↑ na primeira janela da coluna, ↓ na última, ← e → sem coluna para ir) fica desabilitada.
     const agora = lugares(arrumacao);
     for (const id of ids) {
@@ -215,7 +219,7 @@ export function montarJanelas(raiz, janelas, { aoMudar } = {}) {
 
   function mudar(nova, { salvar = true } = {}) {
     arrumacao = nova;
-    if (salvar) gravar(CHAVE, arrumacao);
+    if (salvar && !arrumacaoComMissao) gravar(CHAVE, arrumacao);
     desenhar();
     aoMudar?.();
   }
@@ -353,6 +357,26 @@ export function montarJanelas(raiz, janelas, { aoMudar } = {}) {
 
   desenhar();
   return {
+    mostrarMissao(visivel) {
+      if (visivel === !arrumacaoComMissao) return;
+      quadros.missao.hidden = !visivel;
+      if (visivel) {
+        ids = idsComMissao;
+        const completa = arrumacaoComMissao;
+        arrumacaoComMissao = null;
+        mudar(completa, { salvar: false });
+        return;
+      }
+
+      arrumacaoComMissao = arrumacao;
+      ids = idsComMissao.filter((id) => id !== 'missao');
+      const recolhida = normalizar(arrumacao, ids);
+      // Se os dois painéis estavam empilhados, abre espaço para trabalhar com os dois lado a lado.
+      if (ids.length === 2 && recolhida.colunas.length === 1) {
+        recolhida.colunas = recolhida.colunas[0].janelas.map(({ id }) => ({ largura: 50, janelas: [{ id, altura: 100 }] }));
+      }
+      mudar(recolhida, { salvar: false });
+    },
     restaurar: () => mudar(normalizar(ARRUMACAO_PADRAO, ids)),
     get arrumacao() {
       return arrumacao;

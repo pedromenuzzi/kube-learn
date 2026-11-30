@@ -96,9 +96,11 @@ export function montarExercicio(raiz, item) {
   const chipRecorde = (ms) => `<span class="chip chip-recorde medalha-${medalha(ms, item.meta)}">${icone('lacre')} ${nomeDaMedalha(medalha(ms, item.meta))} · ${t('Recorde: {tempo}', { tempo: minutosESegundos(ms) })}</span>`;
   const xp = item.secao ? 0 : xpDoItem(item);
   const voltarPara = { troubleshooting: 'Troubleshooting', oficina: t('Oficina'), plantao: t('Plantão do dia') }[item.secao] ?? t('Trilha');
+  const ocultarMissao = t('Ocultar missão');
   raiz.innerHTML = `
     <div class="ex${temArquivos ? '' : ' ex-so-terminal'}">
       <header class="ex-topo">
+        <button type="button" class="botao-icone" data-acao="alternar-missao" aria-controls="quadro-missao" aria-expanded="true" aria-label="${ocultarMissao}" title="${ocultarMissao}">${icone('painel-lateral')}</button>
         <a class="voltar" href="#/${item.secao ?? 'trilha'}">${icone('voltar')}<span class="visualmente-oculto">${['troubleshooting', 'plantao'].includes(item.secao) ? t('Voltar ao') : t('Voltar à')} </span>${voltarPara}</a>
         <h1>${escapar(item.titulo)}</h1>
         ${item.projeto ? `<span class="chip chip-projeto">${icone('arvore')} ${escapar(item.projeto.titulo)} · ${t('etapa {etapa} de {total}', item.projeto)}</span>` : ''}
@@ -152,6 +154,16 @@ export function montarExercicio(raiz, item) {
   const janelas = montarJanelas(raiz.querySelector('.ex-janelas'), corpos);
 
   const $ = (s) => raiz.querySelector(s);
+  const botaoMissao = $('[data-acao=alternar-missao]');
+  function mostrarMissao(visivel) {
+    janelas.mostrarMissao(visivel);
+    const rotulo = visivel ? ocultarMissao : t('Mostrar missão');
+    botaoMissao.setAttribute('aria-expanded', String(visivel));
+    botaoMissao.setAttribute('aria-label', rotulo);
+    botaoMissao.title = rotulo;
+    botaoMissao.innerHTML = icone(visivel ? 'painel-lateral' : 'painel-lateral-recolhido');
+  }
+
   const aviso = $('.ex-aviso');
   let tempoDoAviso = 0;
   let origemDoAviso = null; // o botão que pediu o aviso (Aplicar, Entregar, Conferir, +30s)
@@ -538,7 +550,12 @@ export function montarExercicio(raiz, item) {
       avisar(t('O relógio do cluster andou 30 segundos.'));
     }),
     'fechar-aviso': fecharAviso,
-    'abrir-aba': (botao) => abasLado.selecionar(botao.dataset.aba),
+    'alternar-missao': () => mostrarMissao(botaoMissao.getAttribute('aria-expanded') === 'false'),
+    'abrir-aba'(botao) {
+      mostrarMissao(true);
+      abasLado.selecionar(botao.dataset.aba);
+      $(`#lado-aba-${botao.dataset.aba}`).focus();
+    },
     compartilhar: compartilharResultado,
     feedback: () => abrirFeedback(item, () => ({ testes: ultimoTeste, comandos: terminal.historico.slice(-10) })),
     // Oficina: de novo do zero, sem perguntar (o cluster, os arquivos e o relógio voltam ao começo).
@@ -575,7 +592,10 @@ export function montarExercicio(raiz, item) {
         + (item.solucaoTerminal ? `<pre>${escapar(item.solucaoTerminal.join('\n'))}</pre>` : '')
         + (arquivos.length && mudam ? arquivos.map(([n, t]) => `<h3>${escapar(n)}</h3><pre>${escapar(t)}</pre>`).join('') + `<button type="button" data-acao="usar-solucao">${t('Copiar para o editor')}</button>` : '');
     },
-    arrumacao: () => janelas.restaurar(),
+    arrumacao() {
+      mostrarMissao(true);
+      janelas.restaurar();
+    },
     'usar-solucao'() {
       if (!confirm(t('Trocar seus arquivos pela solução?'))) return;
       estado.arquivos = { ...item.solucao };

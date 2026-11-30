@@ -19,6 +19,8 @@ const TRACOS = {
   avancar: '<path d="M4 6v12l8-6zm8 0v12l8-6z"/>',
   reiniciar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   janelas: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M11 4v16M11 12h10"/>',
+  'painel-lateral': '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
+  'painel-lateral-recolhido': '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 8v8"/>',
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
   alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   casa: '<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',

@@ -33,6 +33,8 @@ export default {
   'Entregar': 'Submit',
   'Adianta o relógio do cluster em 30 segundos': 'Moves the cluster clock forward 30 seconds',
   'Resetar cluster': 'Reset cluster',
+  'Ocultar missão': 'Hide mission',
+  'Mostrar missão': 'Show mission',
   'Volta as janelas para o lugar e o tamanho de começo': 'Puts the windows back in their starting place and size',
   'Arrumação padrão': 'Default layout',
   'Conte como foi esta missão': 'Tell us how this mission went',
