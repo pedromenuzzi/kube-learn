@@ -16,7 +16,7 @@
   "registry": {
     "termo": "Registry",
     "definicao": "The server images are downloaded from (Docker Hub, registry.k8s.io, ghcr.io...).",
-    "vidaReal": "The factory and warehouse for prefab parts.",
+    "vidaReal": "A warehouse that stores and distributes prefab parts.",
     "limite": "A registry can be private: then you need a password (imagePullSecrets) to download.",
     "exemplo": "registry.k8s.io/coredns/coredns:v1.12.4"
   },
@@ -43,36 +43,36 @@
   },
   "api-server": {
     "termo": "API Server",
-    "definicao": "The cluster’s front door: it receives every request (from kubectl and from the components themselves), checks it and saves it.",
-    "vidaReal": "The doorman (Apolinário): every request goes through him.",
-    "limite": "It doesn’t run anything by itself: it only records; the ones who act are the controllers and the kubelet.",
+    "definicao": "Receives requests from kubectl and other components. It checks permissions, validates the data, and records changes in etcd.",
+    "vidaReal": "A service desk that receives, checks, and records requests.",
+    "limite": "The API Server records the request; other components pick the node and start the containers.",
     "exemplo": "kubectl get pods  (a request to the API Server)"
   },
   "etcd": {
     "termo": "etcd",
     "definicao": "The key-value database where the cluster stores all its objects.",
-    "vidaReal": "The management office’s record book (Etelvina, the archivist).",
+    "vidaReal": "The central record book for a construction project.",
     "limite": "Losing etcd means losing the cluster’s memory: that’s why it has backups and replicas.",
     "exemplo": "kubectl get pod etcd-control-plane -n kube-system"
   },
   "scheduler": {
     "termo": "Scheduler",
     "definicao": "Chooses which node each new pod will run on, based on space, rules and preferences.",
-    "vidaReal": "The real-estate agent (Shirley): she finds a building with room for each new apartment.",
-    "limite": "She only chooses once. After the pod is born, it never changes nodes; if the node goes down, another pod is born.",
+    "vidaReal": "Choosing an event room based on its capacity and the equipment required.",
+    "limite": "Each Pod stays bound to its assigned node. Running it on another node requires a new Pod.",
     "exemplo": "Events: Scheduled  Successfully assigned default/web to node-1"
   },
   "controller": {
     "termo": "Controller",
     "definicao": "A loop that compares the desired state (spec) with the actual one (status) and fixes the difference, nonstop.",
-    "vidaReal": "The inspector (Conceição): she compares the blueprint with the construction and orders fixes.",
+    "vidaReal": "A site inspection that compares the completed work with the blueprint and requests adjustments.",
     "limite": "It doesn’t do everything at once: it fixes one step, looks again, fixes another.",
     "exemplo": "deployment-controller, replicaset-controller"
   },
   "kubelet": {
     "termo": "kubelet",
-    "definicao": "The agent on each node that creates and watches over the containers of that node’s pods.",
-    "vidaReal": "The building’s caretaker (Kleber): he looks after the apartments in his building.",
+    "definicao": "The agent that uses the runtime to start and monitor the containers of Pods on its node.",
+    "vidaReal": "The local team that installs a building’s equipment and checks that it stays operational.",
     "limite": "If the kubelet stops, the node becomes NotReady and, about 5 minutes later, a Deployment’s pods are reborn on other nodes; a StatefulSet’s pods wait for the node to come back (or for the out-of-service taint), and a standalone pod doesn’t come back.",
     "exemplo": "kubectl describe node node-1"
   },

@@ -265,7 +265,7 @@
   },
   "n5-quiz-fuso": {
     "titulo": "Quiz: 3 a.m. where?",
-    "enunciado": "<p>The <code>backup</code> CronJob has <code>schedule: \"0 3 * * *\"</code>, with no <code>timeZone</code>. Conceição (the controller manager) keeps her clock on UTC, and the company runs on Brasília time (UTC−3). At what time, Brasília time, does the backup run?</p>",
+    "enunciado": "<p>The <code>backup</code> CronJob has <code>schedule: \"0 3 * * *\"</code> and no <code>timeZone</code>. The controller manager uses UTC, and the company operates on Brasília time (UTC−3). At what time in Brasília does the backup run?</p>",
     "vidaReal": "The pickup follows the management office’s clock, not yours: if the office sets its clock by Greenwich, its 3 a.m. is midnight in Brasília.",
     "limite": "In the condo, everyone lives in the same time zone. A cloud cluster almost always uses UTC, wherever it is.",
     "alternativas": [
@@ -359,7 +359,7 @@
     "titulo": "Quiz: does the authorization take you there?",
     "enunciado": "<p><code>node-2</code> has the taint <code>dedicado=gpu:NoSchedule</code>. A pod has the toleration for that taint and no nodeSelector or affinity. Where can it land?</p>",
     "vidaReal": "Authorization to enter the GPU building isn’t an order to move there: the authorized resident may very well live in a regular building.",
-    "limite": "In the condo, whoever has authorization usually goes to the special building. In the cluster, the real-estate agent ignores the authorization when choosing: only the nodeSelector (or affinity) pulls the pod there.",
+    "limite": "The scheduler considers the tainted node if the toleration matches. Use nodeSelector or required affinity to require that the Pod run there.",
     "alternativas": [
       {
         "texto": "Only on <code>node-2</code>: it’s the node it tolerates.",

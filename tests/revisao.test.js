@@ -10,6 +10,24 @@ import * as EN from '../src/i18n/en/index.js';
 const termos = GLOSSARIO.filter((g) => g.nivel <= 1);
 
 describe('revisão do dia (Leitner)', () => {
+  it('o cartão de Registry usa comparações independentes nas alternativas', () => {
+    const vistos = termos.filter(({ id }) => id === 'registry' || id === 'api-server');
+    const opcoes = () => montarSessao({ termos: vistos, hoje: '2026-10-20', plano: [{ id: 'registry', formato: 'analogia' }] })[0].opcoes;
+    expect(opcoes()).toEqual(expect.arrayContaining([
+      { id: 'registry', texto: 'O depósito que guarda e distribui os pré-moldados.', certa: true },
+      { id: 'api-server', texto: 'Um balcão que recebe, confere e registra pedidos.', certa: false },
+    ]));
+    try {
+      trocarConteudo(EN);
+      expect(opcoes()).toEqual(expect.arrayContaining([
+        { id: 'registry', texto: 'A warehouse that stores and distributes prefab parts.', certa: true },
+        { id: 'api-server', texto: 'A service desk that receives, checks, and records requests.', certa: false },
+      ]));
+    } finally {
+      trocarConteudo(null);
+    }
+  });
+
   it('sessão nova: só cartões novos, no máximo 10, cada um com uma resposta certa', () => {
     const s = montarSessao({ termos, hoje: '2026-10-20', todos: GLOSSARIO });
     expect(s).toHaveLength(10);

@@ -86,7 +86,7 @@ no balão dos termos técnicos, nas explicações de erro e nos cartões de revi
 |---|---|---|
 | Imagem | **Módulo pré-fabricado**: sai da fábrica sempre igual | É só leitura; para mudar, fabrica-se outra versão (tag) |
 | Contêiner | O **módulo instalado e funcionando** | Muitos contêineres saem da mesma imagem ao mesmo tempo |
-| Registry | A **fábrica e o depósito** | — |
+| Registry | O **depósito de pré-moldados** | As imagens são construídas por outra ferramenta |
 | Tag | O **modelo ou lote** (`v1`, `v2`) | `latest` não quer dizer "o mais novo" |
 | Cluster | Um **condomínio**: vários prédios e uma administração | — |
 | Control plane | A **administração** do condomínio | Num cluster gerenciado (EKS, GKE, AKS) você nem a vê |
@@ -150,17 +150,10 @@ no balão dos termos técnicos, nas explicações de erro e nos cartões de revi
 | GitOps | A **planta registrada em cartório**, com um fiscal que acerta a obra sozinho | — |
 | CRD / Operator | Um **formulário novo** na administração / o **especialista** que sabe cuidar daquilo | — |
 
-### 4.1 Personagens para decorar o control plane
+### 4.1 Componentes do cluster
 
-O nome de cada personagem começa como o componente. Aparecem em balões nas lições do nível 1.
-
-| Personagem | Componente | Papel |
-|---|---|---|
-| **Seu Apolinário**, o porteiro | **API** Server | Todo pedido passa por ele |
-| **Dona Etelvina**, a arquivista | **etcd** | Guarda o registro de tudo |
-| **Shirley**, a corretora | **Scheduler** | Escolhe o prédio de cada apartamento novo |
-| **Dona Conceição**, a fiscal | **Controller** Manager | Compara o desejado com o real e corrige |
-| **Kleber**, o zelador | **kubelet** | Um em cada prédio, cuida dos apartamentos dele |
+A lição **Componentes do cluster** apresenta os componentes pelo nome técnico e segue um Pod desde a API até o node.
+As comparações do glossário funcionam como exemplos independentes.
 
 ---
 
@@ -196,7 +189,7 @@ do curso, que é o que o teclado e o leitor de tela usam. "Reduzir movimento" pa
 | Nível | Tema | Analogia âncora | Itens* |
 |---|---|---|---|
 | 0 | **Contêineres** (antes do Kubernetes) | Pré-moldados | 5 L + 8 quizzes |
-| 1 | **Cluster, kubectl e Pods** | Condomínio, administração e personagens | 3 L + 14 |
+| 1 | **Cluster, kubectl e Pods** | Condomínio e organização dos recursos | 3 L + 14 |
 | 2 | **ReplicaSet e Deployment** | Contrato e reforma por etapas | 2 L + 12 |
 | 3 | **Services e rede** (Ingress e Gateway API) | Ramal, portaria e balcão | 3 L + 14 |
 | 4 | **Configuração e armazenamento** | Quadro de avisos, envelope e box da garagem | 3 L + 14 |
@@ -218,7 +211,7 @@ do curso, que é o que o teclado e o leitor de tela usam. "Reduzir movimento" pa
   - por que orquestrar e de onde vem o nome (*Kubernetes* = timoneiro, em grego).
   - Só quizzes, **sem simulador de Docker**.
 - **1 · Cluster, kubectl e Pods:**
-  - arquitetura (os personagens), `get`, `describe`, `logs`, `exec`, `delete`, `explain`;
+  - componentes do cluster, `get`, `describe`, `logs`, `exec`, `delete`, `explain`;
   - o YAML de um Pod (`apiVersion`, `kind`, `metadata`, `spec`);
   - labels e `-l`, namespaces e contexto;
   - `--dry-run=client -o yaml` para gerar YAML (truque de prova);

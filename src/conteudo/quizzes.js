@@ -182,9 +182,8 @@ export const QUIZZES = [
     vidaReal: 'A coleta segue o relógio da administração, não o seu: se a administração acerta o relógio por Greenwich, as 3h dela são meia-noite em Brasília.',
     limite: 'No condomínio, todo mundo vive no mesmo fuso. Um cluster na nuvem quase sempre usa UTC, esteja onde estiver.',
     pergunta: `
-      <p>O CronJob <code>backup</code> tem <code>schedule: "0 3 * * *"</code>, sem <code>timeZone</code>. A Dona Conceição
-         (o controller manager) usa o relógio em UTC, e a empresa segue o horário de Brasília (UTC−3). A que horas de
-         Brasília o backup roda?</p>`,
+      <p>O CronJob <code>backup</code> tem <code>schedule: "0 3 * * *"</code>, sem <code>timeZone</code>. O controller manager
+         usa UTC, e a empresa segue o horário de Brasília (UTC−3). A que horas de Brasília o backup roda?</p>`,
     alternativas: [
       { texto: 'Às 3h.', explicacao: 'Seria assim se o controller manager usasse o horário de Brasília. Ele usa UTC.' },
       { texto: 'Às 6h.', explicacao: 'A conta é ao contrário: Brasília está 3 horas atrás do UTC, não na frente.' },
@@ -238,7 +237,7 @@ export const QUIZZES = [
     id: 'n7-quiz-toleration',
     titulo: 'Quiz: a autorização leva até lá?',
     vidaReal: 'A autorização para entrar no prédio da GPU não é uma ordem de mudar para lá: o morador autorizado pode muito bem ir morar no prédio comum.',
-    limite: 'No condomínio, quem tem autorização costuma ir para o prédio especial. No cluster, a corretora não liga para a autorização na hora de escolher: só o nodeSelector (ou a affinity) puxa o pod para lá.',
+    limite: 'O scheduler considera o node com taint se a toleration combinar. Para exigir que o Pod rode ali, use nodeSelector ou afinidade obrigatória.',
     pergunta: `
       <p>O <code>node-2</code> tem o taint <code>dedicado=gpu:NoSchedule</code>. Um pod tem a toleration para esse taint e
          nenhum nodeSelector nem affinity. Onde ele pode cair?</p>`,

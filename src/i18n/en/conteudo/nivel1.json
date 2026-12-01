@@ -15,7 +15,7 @@
     ]
   },
   "n1-licao-kubectl": {
-    "titulo": "kubectl: the intercom to the doorman",
+    "titulo": "kubectl: everyday commands",
     "enunciado": "\n      <p>The commands you’ll use every day:</p>\n      <table class=\"tabela-simples\">\n        <thead><tr><th>Command</th><th>What for</th></tr></thead>\n        <tbody>\n          <tr><td><code>kubectl get pods</code></td><td>Lists them (add <code>-o wide</code> to see IP and node, <code>-A</code> for all namespaces).</td></tr>\n          <tr><td><code>kubectl describe pod NAME</code></td><td>The full record, with the <b>Events</b> at the end: the incident log.</td></tr>\n          <tr><td><code>kubectl logs NAME</code></td><td>The container’s diary (what the program wrote).</td></tr>\n          <tr><td><code>kubectl exec NAME -- COMMAND</code></td><td>Runs a command inside the container (stepping into the apartment).</td></tr>\n          <tr><td><code>kubectl apply -f FILE</code></td><td>Creates or updates from the blueprint (YAML).</td></tr>\n          <tr><td><code>kubectl delete pod NAME</code></td><td>Deletes it.</td></tr>\n          <tr><td><code>kubectl explain pod.spec</code></td><td>The manual for every field.</td></tr>\n        </tbody>\n      </table>\n      <h2>Reading <code>kubectl get pods</code></h2>\n      <pre><code>NAME   READY   STATUS    RESTARTS   AGE\nweb    1/1     Running   0          2m</code></pre>\n      <ul>\n        <li><b>READY</b>: ready containers / total in the pod.</li>\n        <li><b>STATUS</b>: Running, Pending (no spot yet), ContainerCreating, CrashLoopBackOff (crashing and coming back),\n            ImagePullBackOff (the image didn’t download)...</li>\n        <li><b>RESTARTS</b>: how many times the container has restarted. A rising number is a sign of trouble.</li>\n        <li><b>AGE</b>: how long the pod has existed.</li>\n      </ul>\n      <p>In this site’s terminal, the <b>Tab</b> key completes commands and names, and <b>↑</b> repeats the previous command.</p>",
     "vidaReal": "kubectl is the intercom: you talk to the doorman (API Server), never directly to the buildings.",
     "limite": "The intercom only works if you know the resident’s right name (and the company’s: the namespace)."
@@ -73,7 +73,7 @@
     "enunciado": "<p>The <code>misterio</code> pod is running on some node. Find out <b>which one</b> and write the node’s name.</p>",
     "dica": "-o wide adds the IP and NODE columns. describe shows it too.",
     "vidaReal": "Finding out which building in the condo an apartment is in.",
-    "limite": "Here the “building” was picked by the real-estate agent (the scheduler), not by the resident. To pin a specific building there are dedicated rules (level 7).",
+    "limite": "The scheduler picks the Pod’s node. Level 7 explains how to restrict that choice.",
     "rotuloResposta": "Node name",
     "testes": [
       {
@@ -176,10 +176,10 @@
     ]
   },
   "n1-dry-run": {
-    "titulo": "Ask Apolinário for a draft",
+    "titulo": "Draft a YAML manifest with kubectl",
     "enunciado": "\n      <p>Writing YAML from scratch is slow. kubectl generates the draft for you, without creating anything:</p>\n      <ol>\n        <li>generate the YAML of a <code>rascunho</code> (draft) pod with the <code>nginx:1.27</code> image using\n            <code>--dry-run=client -o yaml</code> and save it to the <code>rascunho.yaml</code> file (with <code>&gt; rascunho.yaml</code>);</li>\n        <li>apply the file.</li>\n      </ol>\n      <p>The file shows up in the editor: you can tweak it before applying. (On the CKAD exam, this trick saves a lot of time.)</p>",
     "dica": "kubectl run rascunho --image=nginx:1.27 --dry-run=client -o yaml > rascunho.yaml",
-    "vidaReal": "Asking the management office for a pre-filled draft blueprint, instead of drawing one from scratch.",
+    "vidaReal": "Filling out a blueprint template before submitting a construction request.",
     "limite": "The draft only comes with the basics: you still complete the blueprint before ordering the build.",
     "testes": [
       {

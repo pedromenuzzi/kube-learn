@@ -125,8 +125,8 @@
   "n0-registry-e-tags": {
     "titulo": "Registry and tags: the image’s address",
     "enunciado": "\n      <p>Every image has a full address, in the format <code>registry/repository:tag</code>:</p>\n      <pre><code>ghcr.io/minha-empresa/api:2.3.1\n└──┬──┘ └──────┬──────┘ └─┬─┘\nregistry   repository     tag</code></pre>\n      <ul>\n        <li><b>Registry</b>: the server that stores the images (Docker Hub, <code>ghcr.io</code>, <code>registry.k8s.io</code>...).\n            If you don’t write the registry, Docker Hub (<code>docker.io</code>) is assumed.</li>\n        <li><b>Repository</b>: the image name. On Docker Hub, the official images live under <code>library/</code>:\n            <code>nginx</code> is, in full, <code>docker.io/library/nginx</code>.</li>\n        <li><b>Tag</b>: the version. Without a tag, <code>latest</code> is assumed.</li>\n      </ul>\n      <h2>The danger of <code>latest</code></h2>\n      <p><code>latest</code> doesn’t mean “the newest”: it’s just a tag like any other, which the image owner can\n         point at another version whenever they like. Today <code>nginx:latest</code> is one version; tomorrow, another. In production,\n         always use a fixed tag (<code>nginx:1.27</code>), so you know exactly what’s running.</p>",
-    "vidaReal": "The registry is the precast factory and warehouse; the tag is the model or batch you order.",
-    "limite": "A real factory doesn’t swap the “current batch” model without telling you; in a registry, the latest tag can change at any time."
+    "vidaReal": "The registry is the warehouse for prefab parts; the tag is the label for the model or batch you order.",
+    "limite": "In a registry, the latest tag can point to a different image at any time."
   },
   "n0-tag-que-nao-existe": {
     "titulo": "The tag that doesn’t exist",

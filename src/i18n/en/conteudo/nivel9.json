@@ -36,7 +36,7 @@
     "titulo": "The report that never starts",
     "enunciado": "<blockquote class=\"relato\"><p>I asked for the monthly report at eight. It’s been “waiting” ever since. IT took a look and said the problem is the spreadsheets disk, which is also “waiting”.</p><footer>Zélia, from accounting</footer></blockquote><p><b>Resolved when:</b> the <code>relatorio</code> (report) is running, with the <code>planilhas</code> (spreadsheets) disk mounted.</p>",
     "dica": "kubectl describe pod NAME (persistentvolumeclaim \"planilha\" not found) and kubectl describe pvc planilhas (waiting for first consumer). The PVC is waiting for the report, and the report asks for the wrong name: claimName: planilhas.",
-    "vidaReal": "The report asked for storage unit “planilha”, and the unit that was rented is called “planilhas”. The broker can’t find the unit, so she can’t find a place for the report; and the unit, with nobody using it, never even gets set up.",
+    "vidaReal": "The report requested storage unit “planilha”, but the reserved unit is named “planilhas”. The request waits until the name is corrected.",
     "limite": "The Pending PVC is innocent here: with WaitForFirstConsumer (kind’s class), the disk is only created once a pod that uses it gets a node. Not every Pending is the object’s own fault.",
     "testes": [
       {
@@ -49,7 +49,7 @@
   },
   "n9-manutencao-esquecida": {
     "titulo": "Yesterday’s “under renovation” sign",
-    "enunciado": "<blockquote class=\"relato\"><p>Yesterday there was maintenance in both buildings. Today the new store can’t move in anywhere.</p><footer>Kleber, the caretaker</footer></blockquote><p><b>Resolved when:</b> the 2 <code>loja</code> (store) replicas are running, and both buildings are back to normal, with nothing left over from the maintenance.</p>",
+    "enunciado": "<blockquote class=\"relato\"><p>Yesterday there was maintenance in both buildings. Today the new store can’t move in anywhere.</p><footer>Infrastructure team</footer></blockquote><p><b>Resolved when:</b> the 2 <code>loja</code> (store) replicas are running, and both buildings are back to normal, with nothing left over from the maintenance.</p>",
     "dica": "kubectl describe pod NAME (untolerated taint), kubectl describe node (the Taints line) and kubectl taint nodes NODE key-.",
     "vidaReal": "Someone forgot the “under renovation” sign hanging on the doors of both buildings.",
     "limite": "Taking down the sign only lets the next ones in: whoever was turned away waits for the scheduler’s next attempt.",

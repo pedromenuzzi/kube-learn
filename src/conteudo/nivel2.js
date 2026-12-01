@@ -51,7 +51,7 @@ const aplicar = (regras) => ({ descricao: 'kubectl apply -f .', passos: [{ coman
 export const NIVEL2 = [
   licao({
     id: 'n2-licao-replicaset',
-    titulo: 'O contrato: sempre N apartamentos ocupados',
+    titulo: 'ReplicaSet: manter o número de réplicas',
     vidaReal: 'Um contrato que diz "sempre 3 apartamentos ocupados pela equipe de suporte": se um esvazia, a administração ocupa outro.',
     limite: 'O contrato confere só a etiqueta da porta (as labels): um apartamento estranho com a mesma etiqueta conta como "da equipe".',
     conteudo: `
@@ -63,8 +63,8 @@ export const NIVEL2 = [
         <li><code>selector</code>: como ele reconhece os pods dele (pelas labels);</li>
         <li><code>template</code>: o molde de cada pod novo (é um pod inteiro, sem o nome).</li>
       </ul>
-      <p>O controlador (a Dona Conceição) compara o tempo todo: tem menos pods com aquelas labels? Cria. Tem mais? Apaga.
-         Isso se chama <b>reconciliação</b>, e é o coração do Kubernetes.</p>
+      <p>O <b>controlador do ReplicaSet</b> compara a quantidade de Pods que ele gerencia com o número de réplicas pedido.
+         Ele cria Pods quando faltam e apaga quando sobram. Esse ciclo de observar, comparar e corrigir se chama <b>reconciliação</b>.</p>
       <h2>A pegadinha das labels</h2>
       <p>O <code>selector</code> precisa casar com as labels do <code>template</code>: senão o ReplicaSet criaria pods que
          ele mesmo não reconhece, e o Kubernetes recusa o YAML. E se você tirar a label de um pod, o ReplicaSet "solta" esse
@@ -181,8 +181,8 @@ export const NIVEL2 = [
     id: 'n2-seletor-torto',
     titulo: 'A etiqueta não bate com o contrato',
     dificuldade: 'medio',
-    vidaReal: 'O contrato diz "equipe: loja", mas as plaquinhas das portas dizem "lojinha": a fiscal nunca acharia os apartamentos.',
-    limite: 'Aqui o porteiro recusa o pedido na hora; com ReplicaSets criados à mão, um seletor largo demais pode "adotar" pods de outros.',
+    vidaReal: 'Uma busca pela etiqueta "loja" deixa de fora as portas marcadas como "lojinha".',
+    limite: 'A API recusa um Deployment se o seletor não combinar com as labels do template dos Pods.',
     enunciado: `
       <p>Este Deployment é recusado ao aplicar. Leia o erro (e a caixa 🏠 embaixo dele) e conserte o YAML, mantendo o
          seletor <code>app: loja</code>.</p>`,
@@ -221,7 +221,7 @@ export const NIVEL2 = [
     dificuldade: 'facil',
     cluster: 'loja-3-replicas',
     terminal: true,
-    vidaReal: 'Esvaziou um apartamento do contrato? A fiscal percebe e ocupa outro na hora.',
+    vidaReal: 'O contrato exige três vagas ocupadas. Quando uma fica vazia, é preciso preenchê-la de novo.',
     limite: 'O pod que volta é outro: nome novo, IP novo, nada do que estava dentro do antigo.',
     enunciado: `
       <p>Apague pods da loja (um, ou todos de uma vez com <code>-l app=loja</code>) e acompanhe com

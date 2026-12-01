@@ -1,7 +1,7 @@
 {
   "n2-licao-replicaset": {
-    "titulo": "The contract: always N apartments occupied",
-    "enunciado": "\n      <p>A standalone pod (like the ones in the previous level) <b>doesn’t come back</b> if it’s deleted or if its node goes\n         down: nobody asked for it to exist again. That’s what the <b>ReplicaSet</b> is for: a contract that says “I always want N identical pods.”</p>\n      <p>It has three parts in its <code>spec</code>:</p>\n      <ul>\n        <li><code>replicas</code>: how many;</li>\n        <li><code>selector</code>: how it recognizes its own pods (by their labels);</li>\n        <li><code>template</code>: the mold for each new pod (it’s a whole pod, minus the name).</li>\n      </ul>\n      <p>The controller (Conceição, the inspector) compares all the time: fewer pods with those labels? Create one. More? Delete one.\n         This is called <b>reconciliation</b>, and it’s the heart of Kubernetes.</p>\n      <h2>The labels gotcha</h2>\n      <p>The <code>selector</code> has to match the labels in the <code>template</code>: otherwise the ReplicaSet would create pods\n         it doesn’t recognize itself, and Kubernetes rejects the YAML. And if you remove the label from a pod, the ReplicaSet “lets go” of\n         that pod and creates another one in its place.</p>\n      <p>In practice, almost nobody creates a ReplicaSet by hand: the <b>Deployment</b> does it, coming up next.</p>",
+    "titulo": "ReplicaSet: maintaining the replica count",
+    "enunciado": "\n      <p>A standalone pod (like the ones in the previous level) <b>doesn’t come back</b> if it’s deleted or if its node goes\n         down: nobody asked for it to exist again. That’s what the <b>ReplicaSet</b> is for: a contract that says “I always want N identical pods.”</p>\n      <p>It has three parts in its <code>spec</code>:</p>\n      <ul>\n        <li><code>replicas</code>: how many;</li>\n        <li><code>selector</code>: how it recognizes its own pods (by their labels);</li>\n        <li><code>template</code>: the mold for each new pod (it’s a whole pod, minus the name).</li>\n      </ul>\n      <p>The <b>ReplicaSet controller</b> compares the number of Pods it manages with the requested replica count.\n         It creates Pods when there are too few and deletes them when there are too many. This cycle of observing, comparing, and correcting is called <b>reconciliation</b>.</p>\n      <h2>The labels gotcha</h2>\n      <p>The <code>selector</code> has to match the labels in the <code>template</code>: otherwise the ReplicaSet would create pods\n         it doesn’t recognize itself, and Kubernetes rejects the YAML. And if you remove the label from a pod, the ReplicaSet “lets go” of\n         that pod and creates another one in its place.</p>\n      <p>In practice, almost nobody creates a ReplicaSet by hand: the <b>Deployment</b> does it, coming up next.</p>",
     "vidaReal": "A contract that says “always 3 apartments occupied by the support team”: if one empties out, the management office fills another.",
     "limite": "The contract only checks the tag on the door (the labels): a stranger’s apartment with the same tag counts as “part of the team.”"
   },
@@ -51,8 +51,8 @@
     "titulo": "The tag doesn’t match the contract",
     "enunciado": "\n      <p>This Deployment is rejected when you apply it. Read the error (and the 🏠 box under it) and fix the YAML, keeping the\n         selector <code>app: loja</code>.</p>",
     "dica": "spec.selector.matchLabels must be contained in spec.template.metadata.labels.",
-    "vidaReal": "The contract says “team: loja,” but the door plates say “lojinha”: the inspector would never find the apartments.",
-    "limite": "Here the doorman rejects the request right away; with ReplicaSets created by hand, a selector that’s too broad can “adopt” other people’s pods.",
+    "vidaReal": "Searching for the “loja” label leaves out the doors marked “lojinha”.",
+    "limite": "The API rejects a Deployment if its selector does not match the labels on the Pod template.",
     "testes": [
       {
         "descricao": "kubectl apply -f ."
@@ -82,7 +82,7 @@
     "titulo": "It comes back on its own",
     "enunciado": "\n      <p>Delete loja’s pods (one, or all at once with <code>-l app=loja</code>) and watch with\n         <code>kubectl get pods -w</code> or in the 🗺️ Map tab. How many ready pods does loja have once everything calms down?</p>",
     "dica": "kubectl delete pod NAME (or -l app=loja)",
-    "vidaReal": "An apartment under the contract emptied out? The inspector notices and fills another one right away.",
+    "vidaReal": "The contract calls for three occupied spots. When one becomes empty, it needs to be filled again.",
     "limite": "The pod that comes back is a different one: new name, new IP, none of what was inside the old one.",
     "rotuloResposta": "How many ready pods?",
     "testes": [

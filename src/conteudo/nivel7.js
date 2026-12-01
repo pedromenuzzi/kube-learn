@@ -112,9 +112,9 @@ export const PARTIDA7 = {
 export const NIVEL7 = [
   licao({
     id: 'n7-licao-scheduler',
-    titulo: 'A corretora escolhe o prédio',
-    vidaReal: 'A corretora (o scheduler) recebe cada apartamento novo, risca os prédios que não servem e, entre os que sobram, escolhe o melhor.',
-    limite: 'Ela só escolhe na chegada: um pod nunca muda de node sozinho. Se o node fica ruim depois, só nasce outro pod (e só se houver um Deployment).',
+    titulo: 'Como o scheduler escolhe um node',
+    vidaReal: 'Para reservar uma sala, descarte as que não têm a capacidade ou os equipamentos exigidos. Depois, compare as opções disponíveis.',
+    limite: 'Um Pod já associado a um node continua vinculado a ele. Um controlador pode criar outro Pod se precisar repor o anterior.',
     conteudo: `
       <p>Todo pod novo passa pelo <b>scheduler</b>, em duas etapas:</p>
       <ol>
@@ -166,7 +166,7 @@ export const NIVEL7 = [
     testes: [
       depois('as duas caixas no prédio com gerador', [{ semErros: true }, { pods: 'app=caixa', prontos: 2, node: 'node-2' }]),
       depois('as travas de segurança continuam lá', [
-        { objeto: 'deployment/caixa', campo: 'spec.template.spec.nodeName', existe: false, msg: 'quem escolhe o prédio continua sendo o scheduler (sem nodeName): pular a corretora não confere se cabe, nem acha outro prédio com gerador' },
+        { objeto: 'deployment/caixa', campo: 'spec.template.spec.nodeName', existe: false, msg: 'use nodeSelector e deixe o scheduler escolher entre os nodes com gerador (sem nodeName)' },
       ], { oculto: true, esperar: '10s' }),
     ],
     armadilhas: [{ descricao: 'nodeName: node-2 (fura o scheduler)', arquivos: { 'caixa.yaml': deployment('caixa', 2, { extra: '      nodeName: node-2\n' }) } }],

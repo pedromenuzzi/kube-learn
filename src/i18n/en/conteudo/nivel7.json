@@ -1,9 +1,9 @@
 {
   "n7-licao-scheduler": {
-    "titulo": "The real-estate agent picks the building",
+    "titulo": "How the scheduler picks a node",
     "enunciado": "\n      <p>Every new pod goes through the <b>scheduler</b>, in two steps:</p>\n      <ol>\n        <li><b>Filter</b>: crosses out the nodes that won’t do (closed off, with a taint the pod doesn’t tolerate, missing the\n            requested label, short on CPU or memory, affinity and spread rules).</li>\n        <li><b>Score</b>: among the ones left, prefers the one that meets the preferences, spreads the replicas and is the\n            least busy.</li>\n      </ol>\n      <p>If no node passes the filter, the pod stays <b>Pending</b>, and the reason is in the events:</p>\n      <pre><code>0/3 nodes are available: 1 node(s) had untolerated taint(s),\n2 node(s) didn't match Pod's node affinity/selector.</code></pre>\n      <p>Read it like this: 3 buildings, none of them worked; 1 had a restriction sign (the control plane), 2 didn’t have the requested label.</p>\n      <h2>Choosing where to live</h2>\n      <ul>\n        <li><code>nodeSelector</code>: “only in a building with these labels”. Simple and mandatory.</li>\n        <li><code>affinity.nodeAffinity</code>: the same, with more features (In, NotIn, Exists) and in two strengths:\n            <b>required</b> (mandatory: with no node that meets it, Pending) or <b>preferred</b> (if possible).</li>\n        <li><code>affinity.podAntiAffinity</code>: away from certain pods (the two backup copies in different buildings);\n            <code>podAffinity</code>: close to them. The <code>topologyKey</code> says what “close” means: the same node\n            (<code>kubernetes.io/hostname</code>) or the same zone (<code>topology.kubernetes.io/zone</code>).</li>\n        <li><code>topologySpreadConstraints</code>: spread a group across nodes or zones, with a maximum difference\n            (<code>maxSkew</code>) between the fullest and the emptiest.</li>\n      </ul>\n      <h2>Restricted building: taints and tolerations</h2>\n      <p>A <b>taint</b> is a sign on the node that repels pods (<code>kubectl taint nodes node-2 dedicado=gpu:NoSchedule</code>).\n         A <b>toleration</b> on the pod says “I’m allowed in”. Effects: <code>NoSchedule</code> (no new pod gets in),\n         <code>PreferNoSchedule</code> (avoid it, if possible) and <code>NoExecute</code> (and also evicts whoever is already there).</p>\n      <p><b>The gotcha</b>: a toleration <b>allows</b>, it doesn’t <b>require</b>. To send the pod to the restricted building, combine\n         the toleration with a nodeSelector (or affinity). The kind control plane has a taint: that’s why your pods never go\n         there.</p>",
-    "vidaReal": "The real-estate agent (the scheduler) gets each new apartment, crosses out the buildings that won’t do and, among the ones left, picks the best.",
-    "limite": "The agent only picks on arrival: a pod never changes nodes on its own. If the node goes bad later, all that happens is a new pod being created (and only if there’s a Deployment)."
+    "vidaReal": "To book a room, rule out those without the required capacity or equipment. Then compare the available options.",
+    "limite": "A Pod already assigned to a node stays bound to it. A controller can create another Pod if it needs to replace the original."
   },
   "n7-gerador": {
     "titulo": "The building with a generator",
@@ -19,7 +19,7 @@
       {
         "descricao": "the safety locks are still there",
         "msgs": {
-          "0": "the scheduler still picks the building (no nodeName): skipping the agent checks neither whether it fits nor finds another building with a generator"
+          "0": "use nodeSelector and let the scheduler choose among nodes with a generator (no nodeName)"
         }
       }
     ]

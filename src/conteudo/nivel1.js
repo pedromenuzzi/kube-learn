@@ -89,7 +89,7 @@ export const NIVEL1 = [
 
   licao({
     id: 'n1-licao-kubectl',
-    titulo: 'kubectl: o interfone com a portaria',
+    titulo: 'kubectl: comandos do dia a dia',
     vidaReal: 'O kubectl é o interfone: você fala com a portaria (API Server), nunca direto com os prédios.',
     limite: 'O interfone só funciona se você souber o nome certo do morador (e da empresa: o namespace).',
     conteudo: `
@@ -201,7 +201,7 @@ web    1/1     Running   0          2m</code></pre>
     cluster: 'nivel1',
     terminal: true,
     vidaReal: 'Descobrir em qual prédio do condomínio fica um apartamento.',
-    limite: 'Aqui o "prédio" foi escolhido pela corretora (o scheduler), não pelo morador. Para mandar num prédio específico há regras próprias (nível 7).',
+    limite: 'O scheduler escolhe o node do Pod. No nível 7, você vai ver como restringir essa escolha.',
     enunciado: '<p>O pod <code>misterio</code> está rodando em algum node. Descubra <b>qual</b> e escreva o nome do node.</p>',
     rotuloResposta: 'Nome do node',
     dica: 'O -o wide acrescenta as colunas IP e NODE. O describe também mostra.',
@@ -357,11 +357,11 @@ web    1/1     Running   0          2m</code></pre>
 
   problema({
     id: 'n1-dry-run',
-    titulo: 'Peça o rascunho ao Seu Apolinário',
+    titulo: 'Gere um rascunho de YAML com kubectl',
     dificuldade: 'medio',
     terminal: true,
     comArquivos: true,
-    vidaReal: 'Pedir à administração um rascunho de planta já preenchido, em vez de desenhar do zero.',
+    vidaReal: 'Preencher um modelo de planta antes de enviar o pedido de obra.',
     limite: 'O rascunho vem só com o básico: você ainda completa a planta antes de mandar construir.',
     enunciado: `
       <p>Escrever YAML do zero é lento. O kubectl gera o rascunho para você, sem criar nada:</p>

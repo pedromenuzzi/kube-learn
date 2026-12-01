@@ -209,8 +209,8 @@ CMD ["python", "app.py"]</code></pre>
   licao({
     id: 'n0-registry-e-tags',
     titulo: 'Registry e tags: o endereço da imagem',
-    vidaReal: 'O registry é a fábrica e depósito de pré-moldados; a tag é o modelo ou o lote que você pede.',
-    limite: 'A fábrica de verdade não troca o modelo "lote atual" sem avisar; no registry, a tag latest pode mudar a qualquer hora.',
+    vidaReal: 'O registry é o depósito de pré-moldados; a tag é o rótulo do modelo ou lote que você pede.',
+    limite: 'No registry, a tag latest pode passar a apontar para outra imagem a qualquer hora.',
     conteudo: `
       <p>Toda imagem tem um endereço completo, no formato <code>registry/repositório:tag</code>:</p>
       <pre><code>ghcr.io/minha-empresa/api:2.3.1
