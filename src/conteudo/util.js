@@ -11,8 +11,8 @@ export function yaml(partes, ...valores) {
 export const XP = { licao: 5, quiz: 5, facil: 10, medio: 20, dificil: 40 };
 
 /**
- * Uma lição: `conteudo` (HTML), vidaReal e limite. Com `inicial` (um YAML de exemplo), abre na tela do exercício
- * e conclui ao aplicar sem erro; sem ele, é só leitura e conclui no botão "Marquei como lida".
+ * Uma lição: `conteudo` (HTML). Com `inicial` (um YAML de exemplo), abre na tela do exercício e conclui ao aplicar
+ * sem erro. Uma lição de leitura conclui no botão "Marquei como lida" e pode omitir `vidaReal` e `limite`.
  */
 export const licao = (dados) => ({
   tipo: 'licao',

@@ -180,6 +180,21 @@ test('a lição que abre um nível mostra a faixa inteira e não sai da página'
   await expect(page).toHaveURL(/#\/ex\/n1-licao-pod-yaml$/);
 });
 
+test('a lição de componentes mostra a tabela e o exemplo em português e inglês', async ({ page }) => {
+  await page.goto('#/ex/n1-licao-condominio');
+  const componentes = page.getByRole('table').getByRole('rowheader');
+  await expect(page.getByRole('heading', { name: 'Componentes do cluster' })).toBeVisible();
+  await expect(componentes).toHaveText(['API Server', 'etcd', 'Scheduler', 'Controller Manager', 'kubelet']);
+  await expect(page.getByRole('heading', { name: 'Como um Pod começa a rodar' })).toBeVisible();
+  await expect(page.locator('.caixa-vida')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Cluster components' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How a Pod starts running' })).toBeVisible();
+  await expect(componentes).toHaveCount(5);
+  await expect(page.locator('.caixa-vida')).toHaveCount(0);
+});
+
 test('missão pelo teclado: o editor logo no começo do Tab, a alça move a janela e o editor diz como sair', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('#/ex/n0-primeiro-pod');

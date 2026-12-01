@@ -15,7 +15,7 @@ aprendizado**; o jogo existe para dar ritmo e vontade de voltar.
   custa nada.
 - **Cluster Kubernetes simulado em JavaScript.** O aluno escreve YAML e usa o `kubectl` num terminal. Os pods nascem,
   quebram e se recuperam, e a saída é igual à do `kubectl` de verdade.
-- **Toda ideia vem com uma comparação com a vida real**. O glossário explica até onde valem as comparações.
+- **Comparações com a vida real** ajudam a apresentar conceitos. O glossário explica até onde elas valem.
 - **Exercícios no estilo LeetCode.** Há testes visíveis e ocultos. Os ocultos fazem "caos": apagam um pod, derrubam um
   node ou mandam carga. Resposta decorada não passa.
 - **O progresso é um navio.** Cada missão resolvida embarca mais um contêiner, e a pilha sobe até ficar
@@ -48,7 +48,7 @@ de lá obriga o nosso projeto a ser AGPL**. A decisão está na §13.
 
 ## 3. Como o aprendizado funciona
 
-Todo item da trilha segue o mesmo ciclo:
+A trilha combina leitura, prática e revisão:
 
 ```
  1. Vida real        2. Conceito          3. Mão na massa         4. Feedback            5. Revisão
@@ -58,7 +58,7 @@ Todo item da trilha segue o mesmo ciclo:
 
 Regras pedagógicas, válidas para todo conteúdo:
 
-1. **Comparação antes do conceito.** A lição começa pelo que a pessoa já conhece. Depois vem o termo técnico.
+1. **Apresente o conceito com clareza.** Use uma comparação com a vida real quando ela ajudar o aluno a entender o termo técnico.
 2. **O glossário explica o limite da analogia.** No caso do Secret, o glossário explica que qualquer pessoa com acesso
    ao valor em base64 consegue decodificá-lo.
 3. **Uma ideia nova por exercício.** O enunciado tem sempre a mesma forma: 🎯 o que fazer, 📚 as palavras técnicas

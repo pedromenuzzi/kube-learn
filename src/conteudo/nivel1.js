@@ -18,33 +18,30 @@ const noCluster = (descricao, regras) => [{ noClusterDoAluno: true, descricao, r
 export const NIVEL1 = [
   licao({
     id: 'n1-licao-condominio',
-    titulo: 'O condomínio por dentro',
-    vidaReal: 'O cluster é um condomínio: vários prédios (nodes) e uma administração (o control plane) que cuida de tudo.',
-    limite: 'Num condomínio de verdade, cada morador escolhe o prédio. Aqui quem escolhe é a administração, e o apartamento (pod) nunca muda de prédio: se o prédio cai, nasce outro apartamento em outro lugar.',
+    titulo: 'Componentes do cluster',
     conteudo: `
-      <p>Um cluster Kubernetes é um <b>condomínio</b>: vários <b>prédios</b> (os <b>nodes</b>, as máquinas) e uma
-         <b>administração</b> (o <b>control plane</b>). Os <b>apartamentos</b> são os <b>pods</b>: onde os contêineres moram.</p>
-      <h2>A administração (e quem trabalha nela)</h2>
-      <p>Para decorar, cada componente virou um personagem cujo nome começa como o dele:</p>
+      <p>O <b>control plane</b> coordena o cluster. Os <b>nodes</b> são as máquinas onde rodam os <b>Pods</b>,
+         que são as unidades que o Kubernetes usa para executar um ou mais contêineres.</p>
+      <h2>O que cada componente faz</h2>
       <table class="tabela-simples">
-        <thead><tr><th>Personagem</th><th>Componente</th><th>O que faz</th></tr></thead>
+        <thead><tr><th scope="col">Componente</th><th scope="col">O que faz</th></tr></thead>
         <tbody>
-          <tr><td>Seu <b>Apo</b>linário, o porteiro</td><td><b>API</b> Server</td><td>Todo pedido passa por ele: o seu (pelo kubectl) e o dos outros componentes. Ele confere e anota.</td></tr>
-          <tr><td>Dona <b>Et</b>elvina, a arquivista</td><td><b>et</b>cd</td><td>Guarda o livro com tudo: o que existe, como deveria estar, quem mora onde.</td></tr>
-          <tr><td><b>Sh</b>irley, a corretora</td><td><b>Sch</b>eduler</td><td>Escolhe em qual prédio cada apartamento novo vai ficar, conforme o espaço.</td></tr>
-          <tr><td>Dona <b>Con</b>ceição, a fiscal</td><td><b>Con</b>troller manager</td><td>Compara o desejado com o real, o tempo todo, e manda corrigir a diferença.</td></tr>
-          <tr><td><b>K</b>leber, o zelador</td><td><b>k</b>ubelet</td><td>Um em cada prédio: cria e vigia os contêineres dos apartamentos dele.</td></tr>
+          <tr><th scope="row">API Server</th><td>Recebe os pedidos do <code>kubectl</code> e dos outros componentes. Verifica as permissões, valida os dados e registra as alterações no etcd.</td></tr>
+          <tr><th scope="row">etcd</th><td>É o banco de dados do cluster. Guarda a configuração e o estado dos objetos, como os Pods e os nodes.</td></tr>
+          <tr><th scope="row">Scheduler</th><td>Escolhe um node para cada Pod que ainda está sem um, considerando os recursos disponíveis e as regras do Pod.</td></tr>
+          <tr><th scope="row">Controller Manager</th><td>Executa os controladores que mantêm o estado desejado. Se faltam Pods para atingir o número de réplicas pedido, um controlador cria os que faltam.</td></tr>
+          <tr><th scope="row">kubelet</th><td>Roda em cada node. Pede ao runtime de contêineres, como o containerd, para baixar as imagens e iniciar os contêineres, e acompanha o estado deles.</td></tr>
         </tbody>
       </table>
-      <h2>O caminho de um pedido</h2>
+      <h2>Como um Pod começa a rodar</h2>
       <ol>
-        <li>Você pede pelo interfone (<code>kubectl</code>) ao Seu Apolinário: "quero um pod com o nginx".</li>
-        <li>Ele confere o pedido e anota no livro da Dona Etelvina.</li>
-        <li>A Shirley vê um apartamento sem prédio e escolhe um com espaço.</li>
-        <li>O Kleber daquele prédio vê o apartamento novo, baixa a imagem e liga o contêiner.</li>
+        <li>Você usa o <code>kubectl</code> para enviar ao API Server um manifesto que pede um Pod com nginx.</li>
+        <li>O API Server valida o manifesto e registra o Pod no etcd.</li>
+        <li>O scheduler escolhe um node para o Pod e registra essa escolha pela API.</li>
+        <li>O kubelet do node escolhido usa o runtime para baixar a imagem do nginx e iniciar o contêiner.</li>
       </ol>
-      <p>No simulador, a administração mora no node <code>control-plane</code>. Veja com
-         <code>kubectl get pods -n kube-system</code>: lá estão o etcd, o API Server, o scheduler e o controller manager.</p>`,
+      <p>No simulador, o API Server, o etcd, o scheduler e o controller manager ficam no node <code>control-plane</code>.
+         Em uma missão com terminal, use <code>kubectl get pods -n kube-system</code> para listar esses componentes.</p>`,
   }),
 
   licao({

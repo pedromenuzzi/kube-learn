@@ -83,8 +83,10 @@ function testarCampos() {
     for (const i of TODOS) {
       expect(i.titulo, i.id).toBeTruthy();
       expect(i.enunciado, i.id).toBeTruthy();
-      expect(i.vidaReal, `${i.id}: toda missão tem a comparação com a vida real`).toBeTruthy();
-      expect(i.limite, `${i.id}: e onde a comparação quebra`).toBeTruthy();
+      if (i.tipo !== 'licao' || i.inicial || i.vidaReal || i.limite) {
+        expect(i.vidaReal, `${i.id}: comparação com a vida real`).toBeTruthy();
+        expect(i.limite, `${i.id}: limite da comparação`).toBeTruthy();
+      }
       if (i.tipo === 'problema' || i.inicial) expect(CLUSTERS[i.cluster], `${i.id}: cluster ${i.cluster}`).toBeTruthy();
       if (i.tipo === 'quiz') {
         if (i.alternativas) {

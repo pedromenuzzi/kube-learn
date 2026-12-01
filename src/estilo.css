@@ -273,16 +273,15 @@ input[type=radio], input[type=checkbox] { accent-color: var(--destaque); width: 
 .chip-dificil { color: var(--ruim); background: var(--ruim-suave); border-color: color-mix(in srgb, var(--ruim) 30%, transparent); }
 .chip-ok { color: var(--ok); background: var(--ok-suave); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
 
-/* ---------- caixas (vida real, onde quebra) e tabelas ---------- */
+/* ---------- caixa de vida real e tabelas ---------- */
 .caixa-vida { display: grid; gap: 0.75rem; margin: 1.5rem 0; padding: 0; background: none; border: 0; }
 .caixa-vida p { margin: 0; padding: 0.85rem 1rem 0.85rem 1.1rem; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--superficie); box-shadow: var(--sombra-1); position: relative; overflow: hidden; }
 .caixa-vida p::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--destaque); }
-.caixa-vida p + p::before { background: var(--espera); }
 .tabela-simples { border-collapse: separate; border-spacing: 0; margin: 1rem 0; font-size: 0.95rem; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; width: 100%; }
 .tabela-simples th, .tabela-simples td { border-bottom: 1px solid var(--borda); padding: 0.55rem 0.75rem; text-align: left; vertical-align: top; }
-.tabela-simples tr:last-child td { border-bottom: 0; }
-.tabela-simples th { background: var(--superficie-2); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--suave); }
-.tabela-simples td { background: var(--superficie); }
+.tabela-simples tbody tr:last-child > :is(th, td) { border-bottom: 0; }
+.tabela-simples thead th { background: var(--superficie-2); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--suave); }
+.tabela-simples tbody :is(th, td) { background: var(--superficie); }
 
 details > summary { cursor: pointer; }
 details > summary::marker { color: var(--suave); }
