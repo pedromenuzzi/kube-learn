@@ -59,7 +59,6 @@ export default {
   'Guardar resposta': 'Save answer',
   'Dica': 'Hint',
   'Resposta guardada. Agora clique em Conferir.': 'Answer saved. Now click Check.',
-  'Onde a comparação quebra': 'Where the analogy breaks',
   'No terminal, <code>kubectl explain</code> mostra o mesmo para qualquer campo.': 'In the terminal, <code>kubectl explain</code> shows the same for any field.',
   'Tente antes! Se travar, a solução está aqui.': 'Try it first! If you get stuck, the solution is here.',
   'Ver a solução': 'Show the solution',

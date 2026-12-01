@@ -8,6 +8,17 @@ const placar = (page, nome) => expect(page.locator('.placar-topo')).toHaveAccess
 const alternativaCerta = (id) => ITENS.find((i) => i.id === id).alternativas.findIndex((a) => a.certa);
 const ordem = (page) => page.locator('.ex-janelas > .coluna').evaluateAll((cols) => cols.map((c) => [...c.querySelectorAll(':scope > .janela')].map((j) => j.dataset.janela)));
 
+test('Na vida real mostra só a comparação na lição e na missão', async ({ page }) => {
+  const licao = ITENS.find((i) => i.id === 'n0-por-que-orquestrar');
+  await page.goto(`#/ex/${licao.id}`);
+  await expect(page.getByRole('complementary', { name: 'Na vida real' })).toHaveText(`Na vida real: ${licao.vidaReal}`);
+
+  const missao = ITENS.find((i) => i.id === 'n0-primeiro-pod');
+  await page.goto(`#/ex/${missao.id}`);
+  await page.getByRole('tab', { name: 'Na vida real' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Na vida real' })).toHaveText(missao.vidaReal);
+});
+
 test('nível 0 só com o teclado: lição → quiz → lição, com o XP no topo a cada passo', async ({ page }) => {
   await page.goto('#/ex/n0-funciona-na-minha-maquina');
   await placar(page, '0 XP, 0 dias seguidos de estudo');
@@ -34,6 +45,7 @@ test('nível 0 só com o teclado: lição → quiz → lição, com o XP no topo
   await expect(page.getByRole('button', { name: 'Responder' })).toBeFocused();
   await responder(alternativaCerta('n0-quiz-vm'));
   await expect(page.locator('.quiz-retorno')).toContainText('Certo! +5 XP');
+  await expect(page.getByRole('complementary', { name: 'Na vida real' })).toHaveText(`Na vida real: ${ITENS.find((i) => i.id === 'n0-quiz-vm').vidaReal}`);
   const proxima = page.locator('.leitura-acoes .proxima');
   await expect(proxima).toBeFocused();
   await expect(proxima).toHaveClass(/\bbotao\b/);

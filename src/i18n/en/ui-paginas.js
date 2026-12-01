@@ -110,7 +110,6 @@ export default {
   'Sua resposta': 'Your answer',
   'Responder': 'Answer',
   'Na vida real': 'In real life',
-  'Onde a comparação quebra:': 'Where the analogy breaks:',
   'Lida': 'Read',
   'Marquei como lida': 'Mark as read',
   'Lida · Próxima: {titulo}': 'Done reading · Next: {titulo}',

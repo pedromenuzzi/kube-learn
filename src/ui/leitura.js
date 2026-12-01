@@ -83,7 +83,6 @@ export function montarLeitura(raiz, item) {
       ${item.vidaReal ? `
       <aside class="caixa-vida" aria-label="${t('Na vida real')}"${item.tipo === 'quiz' && !jaFeito ? ' hidden' : ''}>
         <p><b>${t('Na vida real:')}</b> ${escapar(item.vidaReal)}</p>
-        ${item.limite ? `<p><b>${t('Onde a comparação quebra:')}</b> ${escapar(item.limite)}</p>` : ''}
       </aside>` : ''}
       <p class="leitura-acoes">${acoes(item, proximo, jaFeito)}</p>
       <p class="leitura-feedback"><button type="button" class="link-botao" data-acao="feedback">${icone('balao')} ${item.tipo === 'quiz' ? t('Conte como foi este quiz') : t('Conte como foi esta lição')}</button></p>

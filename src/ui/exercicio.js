@@ -203,7 +203,7 @@ export function montarExercicio(raiz, item) {
   });
   $('#resposta-aluno')?.addEventListener('input', (e) => { estado.resposta = e.target.value; });
   if (item.vidaReal) {
-    $('#lado-vida').innerHTML = `<p class="vida">${escapar(item.vidaReal)}</p>${item.limite ? `<h2>${t('Onde a comparação quebra')}</h2><p>${escapar(item.limite)}</p>` : ''}`;
+    $('#lado-vida').innerHTML = `<p class="vida">${escapar(item.vidaReal)}</p>`;
   }
   if (item.manual?.length) {
     $('#lado-manual').innerHTML = item.manual.map((m) => {

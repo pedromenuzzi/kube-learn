@@ -15,8 +15,7 @@ aprendizado**; o jogo existe para dar ritmo e vontade de voltar.
   custa nada.
 - **Cluster Kubernetes simulado em JavaScript.** O aluno escreve YAML e usa o `kubectl` num terminal. Os pods nascem,
   quebram e se recuperam, e a saída é igual à do `kubectl` de verdade.
-- **Toda ideia vem com uma comparação com a vida real**, e cada comparação diz **onde ela deixa de valer** para não
-  ensinar errado.
+- **Toda ideia vem com uma comparação com a vida real**. O glossário explica até onde valem as comparações.
 - **Exercícios no estilo LeetCode.** Há testes visíveis e ocultos. Os ocultos fazem "caos": apagam um pod, derrubam um
   node ou mandam carga. Resposta decorada não passa.
 - **O progresso é um navio.** Cada missão resolvida embarca mais um contêiner, e a pilha sobe até ficar
@@ -54,14 +53,14 @@ Todo item da trilha segue o mesmo ciclo:
 ```
  1. Vida real        2. Conceito          3. Mão na massa         4. Feedback            5. Revisão
  analogia curta  →   o que é, para que  →  YAML e/ou kubectl   →  testes + explicação →  cartões em dias
- + onde ela quebra   serve, exemplo        no cluster simulado     do erro em pt-BR       espaçados
+                     serve, exemplo        no cluster simulado     do erro em pt-BR       espaçados
 ```
 
 Regras pedagógicas, válidas para todo conteúdo:
 
 1. **Comparação antes do conceito.** A lição começa pelo que a pessoa já conhece. Depois vem o termo técnico.
-2. **Toda analogia mostra o limite.** Exemplo: "o Secret é um envelope lacrado, **não um cofre**: base64 qualquer um
-   abre".
+2. **O glossário explica o limite da analogia.** No caso do Secret, o glossário explica que qualquer pessoa com acesso
+   ao valor em base64 consegue decodificá-lo.
 3. **Uma ideia nova por exercício.** O enunciado tem sempre a mesma forma: 🎯 o que fazer, 📚 as palavras técnicas
    (até 6, com analogia), ✅ como saber que deu certo e 💡 uma dica.
 4. **O erro também ensina.** Cada erro do `kubectl` ou do cluster (ImagePullBackOff, Forbidden...) traz uma caixa em

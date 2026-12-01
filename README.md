@@ -2,8 +2,8 @@
 
 Trilha gamificada para aprender **Kubernetes** no navegador. O cluster é **simulado**: você escreve YAML, usa o
 `kubectl` num terminal e vê os pods nascerem, quebrarem e se recuperarem, sem conta na nuvem, sem instalar nada e
-sem custo. Cada conceito vem com uma **comparação com a vida real** (e onde ela deixa de valer), e cada
-missão resolvida embarca mais um contêiner no seu navio em pixel art, e a pilha só sobe.
+sem custo. Cada conceito vem com uma **comparação com a vida real**. O glossário explica até onde valem as comparações.
+Cada missão resolvida embarca mais um contêiner no seu navio em pixel art, e a pilha só sobe.
 
 **Acesse:** https://pedromenuzzi.github.io/kube-learn/
 
