@@ -40,6 +40,12 @@ export const NIVEL1 = [
         <li>O scheduler escolhe um node para o Pod e registra essa escolha pela API.</li>
         <li>O kubelet do node escolhido usa o runtime para baixar a imagem do nginx e iniciar o contêiner.</li>
       </ol>
+      <h2>Quando o Controller Manager entra em cena</h2>
+      <p>Nos passos acima, o manifesto já pede um Pod. Quando você cria um <b>Deployment</b> com três réplicas,
+         o controlador de Deployment cria um <b>ReplicaSet</b> para manter três Pods.</p>
+      <p>O controlador do ReplicaSet, que roda no Controller Manager, lê pela API a quantidade desejada e os Pods que
+         existem. Se só houver dois, ele pede à API para criar o terceiro. A API grava os objetos no etcd. Depois,
+         o scheduler escolhe o node do novo Pod e o kubelet inicia seus contêineres.</p>
       <p>No simulador, o API Server, o etcd, o scheduler e o controller manager ficam no node <code>control-plane</code>.
          Em uma missão com terminal, use <code>kubectl get pods -n kube-system</code> para listar esses componentes.</p>`,
   }),

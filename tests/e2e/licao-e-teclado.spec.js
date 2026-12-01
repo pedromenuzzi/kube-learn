@@ -186,11 +186,13 @@ test('a lição de componentes mostra a tabela e o exemplo em português e ingl�
   await expect(page.getByRole('heading', { name: 'Componentes do cluster' })).toBeVisible();
   await expect(componentes).toHaveText(['API Server', 'etcd', 'Scheduler', 'Controller Manager', 'kubelet']);
   await expect(page.getByRole('heading', { name: 'Como um Pod começa a rodar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quando o Controller Manager entra em cena' })).toBeVisible();
   await expect(page.locator('.caixa-vida')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'EN', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Cluster components' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'How a Pod starts running' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'When the Controller Manager comes in' })).toBeVisible();
   await expect(componentes).toHaveCount(5);
   await expect(page.locator('.caixa-vida')).toHaveCount(0);
 });
