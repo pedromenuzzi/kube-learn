@@ -35,8 +35,8 @@ function placar(j) {
     </dl>`;
 }
 
-const continuar = (j, classe = '') => (j.proximo
-  ? `<a class="botao ${classe}" href="#/ex/${j.proximo.id}">${icone('play')}<span>${j.proximo.estado === 'tentado' ? t('Continuar') : t('Próxima missão')}: ${escapar(j.proximo.titulo)}</span></a>`
+const continuar = (j, classe = '', rotulo) => (j.proximo
+  ? `<a class="botao ${classe}" href="#/ex/${j.proximo.id}">${icone('play')}<span>${rotulo ?? `${j.proximo.estado === 'tentado' ? t('Continuar') : t('Próxima missão')}: ${escapar(j.proximo.titulo)}`}</span></a>`
   : j.navioCheio
     ? `<a class="botao ${classe}" href="#/certificado">${icone('lacre')}<span>${t('Pegar o seu certificado')}</span></a>`
     : `<p>${t('Tudo embarcado por aqui. Novos níveis chegam em breve!')}</p>`);
@@ -155,17 +155,17 @@ export function paginaInicio() {
       <section class="heroi">
         <canvas class="navio" aria-hidden="true"></canvas>
         ${voltou ? painelHoje(j, dia) : `<div class="heroi-texto">
-          <p class="heroi-selo">${icone('frasco')} ${t('Um cluster de verdade, simulado no navegador')}</p>
+          <p class="heroi-selo">${icone('frasco')} ${t('Laboratório de Kubernetes no navegador')}</p>
           <h1 class="pixel titulo-heroi">${t('Aprenda Kubernetes contêiner por contêiner')}</h1>
-          ${fechou ? '' : `<p class="chamada">${comecou ? t('Continue de onde parou:') : t('Você escreve YAML, usa o <code>kubectl</code> e vê os pods nascerem, quebrarem e voltarem. Cada missão resolvida embarca um contêiner no seu navio.')}</p>`}
-          <p class="acoes">${fechou ? '' : continuar(j, 'botao-grande')} <a class="link-seta" href="#/trilha">${t('Ver a trilha')} ${icone('seguir')}</a></p>
+          ${fechou ? '' : `<p class="chamada">${comecou ? t('Continue de onde parou:') : t('Aplique YAML, consulte seus Pods com <code>kubectl</code> e descubra como resolver falhas em um cluster simulado.')}</p>`}
+          <p class="acoes">${fechou ? '' : continuar(j, 'botao-grande', comecou ? undefined : t('Rode seu primeiro Pod'))} <a class="link-seta" href="#/trilha">${t('Ver a trilha')} ${icone('seguir')}</a></p>
           ${comecou ? ritual(dia) + lembrete(fechou) : `<ul class="vantagens"><li>${icone('certo')} ${t('Sem conta')}</li><li>${icone('certo')} ${t('Sem custo')}</li><li>${icone('certo')} ${t('Tudo fica no seu navegador')}</li></ul>`}
         </div>`}
       </section>
       ${voltou ? '' : `<section class="cartoes" aria-label="${t('Como funciona')}">
-        <article><span class="cartao-icone">${icone('terminal')}</span><h2>${t('kubectl de verdade')}</h2><p>${t('A saída do terminal é igual à de um cluster real (conferida contra um cluster kind). O que você aprende aqui vale lá fora.')}</p></article>
-        <article><span class="cartao-icone">${icone('casa')}</span><h2>${t('Vida real em tudo')}</h2><p>${t('Pod é apartamento, Service é ramal, limite de memória é disjuntor. E cada comparação diz onde deixa de valer. <a href="#/glossario">Veja o glossário</a>.')}</p></article>
-        <article><span class="cartao-icone">${icone('trilha')}</span><h2>${t('Seu navio enche')}</h2><p>${t('Cada missão embarca um contêiner com a cor do nível; com 70% de um nível, o próximo abre. Até onde a pilha aguenta?')}</p></article>
+        <article><span class="cartao-icone">${icone('terminal')}</span><h2>${t('Sua primeira sessão')}</h2><p>${t('Rode um Pod, veja como três Pods usam a mesma imagem e fixe a diferença entre imagem e contêiner nos primeiros cartões.')}</p></article>
+        <article><span class="cartao-icone">${icone('trilha')}</span><h2>${t('Acompanhe seu progresso')}</h2><p>${t('Cada atividade concluída carrega seu navio. Com 70% do nível concluído, você pode começar o próximo.')}</p></article>
+        <article><span class="cartao-icone">${icone('alerta')}</span><h2>${t('Já usa kubectl?')}</h2><p>${t('Investigue uma aplicação que parou de responder depois de uma atualização.')}</p><a class="link-seta" href="#/ex/ts-loja-fora-do-ar">${t('Investigar uma loja fora do ar')} ${icone('seguir')}</a></article>
       </section>`}`;
     main.querySelector('.lembrete form')?.addEventListener('submit', baixarLembrete);
     return { destruir: desenharNavio(main.querySelector('canvas'), j) };
@@ -410,7 +410,7 @@ export async function paginaGlossario() {
       <p>${t('Cada termo com a definição, a comparação com a vida real e onde a comparação deixa de valer.')}</p>
       <div class="glossario-barra">
         <p class="campo-busca">${icone('busca')}<label for="busca-glossario" class="visualmente-oculto">${t('Buscar')}</label>
-          <input id="busca-glossario" type="search" placeholder="${t('Buscar: pod, service, disjuntor...')}" autocomplete="off"></p>
+          <input id="busca-glossario" type="search" placeholder="${t('Buscar: Pod, Service, matchLabels...')}" autocomplete="off"></p>
         <div class="filtros" role="group" aria-label="${t('Filtrar por nível')}">
           <button type="button" aria-pressed="true" data-nivel="">${t('Todos')}</button>
           ${grupos.map(({ n }) => `<button type="button" aria-pressed="false" data-nivel="${n.numero}"><span aria-hidden="true">${n.icone}</span> ${escapar(n.titulo)}</button>`).join('')}
@@ -421,7 +421,7 @@ export async function paginaGlossario() {
         <section class="grupo-glossario" data-nivel="${n.numero}" aria-labelledby="g-${n.numero}">
           <h2 id="g-${n.numero}"><span aria-hidden="true">${n.icone}</span> ${escapar(n.titulo)}</h2>
           <div class="grade-termos">${termos.map((g) => `
-          <article class="termo" id="termo-${g.id}" data-busca="${escapar(semAcento([g.termo, g.definicao, g.vidaReal].join(' ')))}">
+          <article class="termo" id="termo-${g.id}" data-busca="${escapar(semAcento([g.termo, g.definicao, g.exemplo, g.vidaReal].join(' ')))}">
             <h3>${escapar(g.termo)}</h3>
             <p>${escapar(g.definicao)}</p>
             <p class="vida-real"><b>${t('Na vida real:')}</b> ${escapar(g.vidaReal)}</p>

@@ -127,7 +127,7 @@
   },
   "label": {
     "termo": "Label and selector",
-    "definicao": "Key=value tags on objects, and the rule that picks objects by their tags.",
+    "definicao": "A label is a key-value pair attached to an object. A selector filters objects by their labels. In a Deployment, matchLabels lists the pairs that selected Pods must have.",
     "vidaReal": "Tags on the door (“team: support”) and “everyone with tag X”.",
     "limite": "Labels aren’t unique: two objects with the same tag get picked together, like it or not.",
     "exemplo": "kubectl get pods -l app=web"

@@ -74,7 +74,7 @@ export const NIVEL2 = [
 
   licao({
     id: 'n2-licao-deployment',
-    titulo: 'Deployment: a reforma por etapas',
+    titulo: 'Deployment: atualizar Pods por etapas',
     vidaReal: 'A reforma por etapas: troca um apartamento por vez, sem fechar o condomínio, e guarda o projeto antigo para desfazer.',
     limite: 'Na reforma de verdade alguém confere se o apartamento novo ficou bom; aqui, sem uma readinessProbe (nível 6), "o programa subiu" já conta como pronto.',
     conteudo: `
@@ -179,13 +179,20 @@ export const NIVEL2 = [
 
   problema({
     id: 'n2-seletor-torto',
-    titulo: 'A etiqueta não bate com o contrato',
+    titulo: 'Deployment: corrigir labels e seletor',
     dificuldade: 'medio',
     vidaReal: 'Uma busca pela etiqueta "loja" deixa de fora as portas marcadas como "lojinha".',
     limite: 'A API recusa um Deployment se o seletor não combinar com as labels do template dos Pods.',
     enunciado: `
-      <p>Este Deployment é recusado ao aplicar. Leia o erro (e a caixa 🏠 embaixo dele) e conserte o YAML, mantendo o
-         seletor <code>app: loja</code>.</p>`,
+      <p>Este Deployment deveria criar três Pods da loja. Compare os três lugares onde aparece <code>app</code> no YAML.</p>
+      <ul>
+        <li><code>metadata.labels</code> coloca uma label no próprio Deployment.</li>
+        <li><code>spec.selector.matchLabels</code> indica quais labels os Pods precisam ter para serem selecionados.</li>
+        <li><code>spec.template.metadata.labels</code> coloca as labels em cada Pod criado.</li>
+      </ul>
+      <p>Qual desses campos está impedindo a criação dos Pods? Clique em <b>Aplicar</b>, leia o erro e corrija o YAML.
+         Mantenha <code>app: loja</code> no seletor.</p>`,
+    comoSaber: 'Aplique a correção, use <code>+30s</code> para adiantar o relógio e rode <code>kubectl get pods -l app=loja</code>. Procure três Pods com <code>1/1</code> em READY.',
     dica: 'spec.selector.matchLabels precisa estar contido em spec.template.metadata.labels.',
     inicial: { 'loja.yaml': loja({ rotulo: 'lojinha' }) },
     solucao: { 'loja.yaml': loja() },

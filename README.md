@@ -2,7 +2,7 @@
 
 Trilha gamificada para aprender **Kubernetes** no navegador. O cluster é **simulado**: você escreve YAML, usa o
 `kubectl` num terminal e vê os pods nascerem, quebrarem e se recuperarem, sem conta na nuvem, sem instalar nada e
-sem custo. A trilha usa **comparações com a vida real**. O glossário explica até onde elas valem.
+sem custo. A trilha combina lições curtas, práticas e revisão espaçada. As comparações com a vida real servem de apoio.
 Cada missão resolvida embarca mais um contêiner no seu navio em pixel art, e a pilha só sobe.
 
 **Acesse:** https://pedromenuzzi.github.io/kube-learn/
@@ -13,7 +13,7 @@ click EN at the top).
 **Versão 1.0:** a trilha completa, com os níveis 0 a 11 (contêineres; cluster, kubectl e Pods; Deployments;
 Services, Ingress e Gateway API; configuração e armazenamento; Jobs, CronJobs e DaemonSets; saúde e recursos;
 scheduling e manutenção; segurança; troubleshooting; Helm, Kustomize, CRDs e GitOps; e os projetos), com 33 lições,
-37 quizzes e 172 missões práticas (65 no terminal), um glossário de 87 termos, a revisão do dia, os lacres de cada nível e o
+37 quizzes e 174 missões práticas (65 no terminal), um glossário de 87 termos, a revisão do dia, os lacres de cada nível e o
 navio em pixel art na página inicial. O nível 11 tem 8 projetos de 5 etapas encadeadas (a loja completa, o blog
 com banco, deploy sem downtime, canário, Black Friday, multi-equipe, hardening e dev e prod) e termina com o
 caminho para um cluster de verdade (Killercoda, kind e minikube). Fora da trilha, a seção **Troubleshooting** traz

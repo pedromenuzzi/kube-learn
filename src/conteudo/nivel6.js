@@ -114,15 +114,16 @@ export const PARTIDA6 = {
 export const NIVEL6 = [
   licao({
     id: 'n6-licao-probes',
-    titulo: 'O síndico que bate na porta: probes',
+    titulo: 'Probes: quando receber tráfego ou reiniciar',
     vidaReal: 'O síndico passa de tempos em tempos e pergunta: "tem alguém vivo aí?" (liveness), "pode atender clientes?" (readiness) e, no primeiro dia, "já terminou a mudança?" (startup).',
     limite: 'O síndico só sabe o que a porta responde: se a resposta mente (sempre "tudo bem"), ele não percebe o problema.',
     conteudo: `
       <p>O Kubernetes sabe se o <b>processo</b> está rodando, mas não se ele está <b>funcionando</b>. Para isso existem as
          <b>probes</b>, testes que o kubelet faz em cada contêiner:</p>
       <ul>
-        <li><b>readinessProbe</b>: "pode receber clientes?". Enquanto falha, o pod fica <b>fora dos endpoints</b> do
-            Service (READY 0/1), mas não é reiniciado. É ela que deixa uma atualização sem erro para os clientes.</li>
+        <li><b>readinessProbe</b> verifica se o contêiner pode receber tráfego. Quando as falhas deixam o Pod não pronto,
+            ele sai do tráfego normal do Service e o contêiner continua rodando. Durante um rollout, isso ajuda a
+            direcionar requisições às réplicas prontas enquanto as novas inicializam.</li>
         <li><b>livenessProbe</b>: "está vivo?". Se falhar seguidas vezes (failureThreshold), o contêiner é
             <b>reiniciado</b>. Serve para programa travado, que continua rodando sem responder.</li>
         <li><b>startupProbe</b>: "já terminou de subir?". Enquanto não passa, as outras duas esperam. Para quem demora

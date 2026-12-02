@@ -60,7 +60,7 @@ export const GLOSSARIO = [
   t('namespace', 1, 'n1-licao-pod-yaml', 'Namespace', 'Uma divisão lógica do cluster: os nomes são únicos dentro dele.',
     'Uma empresa que aluga apartamentos em vários prédios; cada uma pode ter a sua "sala-de-reunião".',
     'Sozinho, o namespace não isola a rede nem limita recursos: para isso há NetworkPolicy e ResourceQuota.', 'kubectl get pods -n kube-system'),
-  t('label', 1, 'n1-licao-pod-yaml', 'Label e seletor', 'Etiquetas chave=valor nos objetos, e a regra que escolhe objetos pelas etiquetas.',
+  t('label', 1, 'n1-licao-pod-yaml', 'Label e seletor', 'Uma label é um par chave=valor em um objeto. Um seletor filtra objetos pelas labels. No Deployment, matchLabels define os pares que os Pods selecionados precisam ter.',
     'Etiquetas na porta ("equipe: suporte") e "todos com a etiqueta X".',
     'Labels não são únicas: dois objetos com a mesma etiqueta são escolhidos juntos, querendo ou não.', 'kubectl get pods -l app=web'),
 

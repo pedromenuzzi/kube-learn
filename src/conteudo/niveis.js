@@ -17,17 +17,17 @@ import { QUIZZES } from './quizzes.js';
 const nivel = (numero, icone, titulo, descricao, itens = []) => ({ id: `nivel-${numero}`, numero, icone, titulo, descricao, itens });
 
 export const NIVEIS = [
-  nivel(0, '📦', 'Contêineres', 'Antes do Kubernetes: imagem, contêiner, registry e tags.', NIVEL0),
-  nivel(1, '🏛️', 'Cluster, kubectl e Pods', 'A administração do condomínio, o kubectl e o primeiro pod.', NIVEL1),
+  nivel(0, '📦', 'Contêineres', 'Rode seu primeiro Pod e pratique imagem, contêiner, registry e tags.', NIVEL0),
+  nivel(1, '🏛️', 'Cluster, kubectl e Pods', 'Entenda os componentes do cluster, leia manifestos YAML e investigue Pods com kubectl.', NIVEL1),
   nivel(2, '👷', 'ReplicaSet e Deployment', 'Manter réplicas rodando e trocar de versão sem derrubar ninguém.', NIVEL2),
-  nivel(3, '📞', 'Services e rede', 'Ramal fixo, DNS, Ingress e Gateway API.', NIVEL3),
+  nivel(3, '📞', 'Services e rede', 'Conecte clientes a Pods com Services, DNS, Ingress e Gateway API.', NIVEL3),
   nivel(4, '📋', 'Configuração e armazenamento', 'ConfigMap, Secret, volumes e StatefulSet.', NIVEL4),
-  nivel(5, '🧹', 'Jobs, CronJobs e DaemonSets', 'Tarefas pontuais, rotinas agendadas, um extintor em cada prédio e a vistoria antes da mudança.', NIVEL5),
+  nivel(5, '🧹', 'Jobs, CronJobs e DaemonSets', 'Execute tarefas pontuais, agende rotinas e rode um agente em cada node.', NIVEL5),
   nivel(6, '🩺', 'Saúde e recursos', 'Probes, requests e limits, OOMKilled, autoscaling e cotas.', NIVEL6),
-  nivel(7, '🧭', 'Scheduling e manutenção', 'Quem fica em qual prédio: affinity, taints, cordon, drain, PDB e a queda de energia.', NIVEL7),
-  nivel(8, '🔐', 'Segurança', 'Crachás (RBAC), catracas (NetworkPolicy) e as normas dos bombeiros (securityContext e Pod Security).', NIVEL8),
-  nivel(9, '🚒', 'Troubleshooting', 'O plantão do síndico: 20 incidentes de verdade, cada um num cluster já quebrado.', NIVEL9),
-  nivel(10, '📐', 'Helm, Kustomize e GitOps', 'O projeto padrão da construtora, a mesma planta em cada cidade, o formulário novo e a planta em cartório.', NIVEL10),
+  nivel(7, '🧭', 'Scheduling e manutenção', 'Escolha onde os Pods rodam e prepare nodes para manutenção com cordon, drain e PDB.', NIVEL7),
+  nivel(8, '🔐', 'Segurança', 'Controle permissões com RBAC, tráfego com NetworkPolicy e a execução dos Pods com políticas de segurança.', NIVEL8),
+  nivel(9, '🚒', 'Troubleshooting', 'Investigue sintomas e corrija falhas em clusters que chegam com problemas.', NIVEL9),
+  nivel(10, '📐', 'Helm, Kustomize e GitOps', 'Empacote aplicações, adapte manifestos e sincronize a configuração do cluster com Git.', NIVEL10),
   nivel(11, '⚓', 'Projetos finais', 'Tudo junto, em etapas: cada etapa parte do que você fez na anterior.', NIVEL11),
 ];
 

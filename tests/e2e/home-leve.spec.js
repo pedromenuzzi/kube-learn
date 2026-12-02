@@ -34,7 +34,11 @@ for (const ingles of [false, true]) {
     if (ingles) await emIngles(page);
     await page.goto('#/');
     await expect(page.locator('h1.titulo-heroi')).toHaveText(ingles ? /one container at a time/ : /contêiner por contêiner/);
-    await expect(page.locator('.heroi .acoes a.botao')).toBeVisible();
+    const comecar = page.getByRole('link', { name: ingles ? 'Run your first Pod' : 'Rode seu primeiro Pod' });
+    await expect(comecar).toBeVisible();
+    await expect(comecar).toHaveAttribute('href', '#/ex/n0-primeiro-pod');
+    const incidente = page.getByRole('link', { name: ingles ? 'Investigate a store outage' : 'Investigar uma loja fora do ar' });
+    await expect(incidente).toHaveAttribute('href', '#/ex/ts-loja-fora-do-ar');
     await page.goto('#/trilha');
     await expect(page.locator('#nivel-0 h2')).toBeVisible();
     await expect(page.locator('.salas a').first()).toBeVisible();

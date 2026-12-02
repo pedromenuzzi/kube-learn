@@ -78,13 +78,12 @@ const LOJA_RESPONDE = { requisicao: { url: 'http://loja', status: 200, corpo: '"
 export const NIVEL3 = [
   licao({
     id: 'n3-licao-service',
-    titulo: 'O ramal fixo: Service',
+    titulo: 'Service: um endereço estável para os Pods',
     vidaReal: 'O ramal fixo da empresa: as pessoas mudam de apartamento, o ramal continua o mesmo e toca em quem estiver lá.',
     limite: 'O ramal só toca em apartamentos prontos para atender (readiness); se nenhum está pronto, a ligação é recusada, e não fica esperando na linha.',
     conteudo: `
-      <p>Os pods nascem e morrem o tempo todo, e cada pod novo tem <b>outro IP</b>. Ninguém consegue guardar esses IPs.
-         O <b>Service</b> resolve isso: um endereço <b>fixo</b> (um IP e um nome no DNS) que entrega cada conexão a um dos
-         pods prontos, escolhidos pelas labels.</p>
+      <p>Quando um Pod é substituído, seu IP pode mudar. Neste exemplo, o <b>Service</b> dá à aplicação um IP e um nome
+         DNS estáveis. O seletor <code>app: loja</code> encontra os Pods da loja, e o tráfego segue para os que estão prontos.</p>
       <pre><code>apiVersion: v1
 kind: Service
 metadata:
@@ -93,17 +92,17 @@ spec:
   selector:
     app: loja        # os pods que atendem
   ports:
-  - port: 80         # a porta do Service (o ramal)
+  - port: 80         # a porta que o cliente do Service usa
     targetPort: 8080 # a porta onde o programa ouve, dentro do pod</code></pre>
       <h2>Onde cada coisa aparece</h2>
       <ul>
         <li><code>kubectl get svc</code>: o tipo, o <b>CLUSTER-IP</b> e as portas;</li>
-        <li><code>kubectl get endpoints loja</code>: a lista de pods atrás do ramal agora (se estiver <code>&lt;none&gt;</code>,
-            o seletor não achou ninguém, ou ninguém está pronto);</li>
+        <li><code>kubectl get endpointslices -l kubernetes.io/service-name=loja</code>: mostra os endereços associados
+            ao Service. Acrescente <code>-o yaml</code> e procure <code>conditions.ready</code> para conferir quais podem receber tráfego.</li>
         <li>o nome no DNS: <code>loja</code> (no mesmo namespace), <code>loja.vendas</code> (de outro namespace) ou
             <code>loja.vendas.svc.cluster.local</code> (o nome completo).</li>
-        <li>quem faz o ramal funcionar: o <b>kube-proxy</b> de cada node (escreve as regras de rede que levam o IP do
-            Service a um dos pods) e o <b>CoreDNS</b> (a telefonista, que dá o IP de cada nome).</li>
+        <li>neste cluster, o <b>kube-proxy</b> configura as regras que direcionam o tráfego aos Pods. O <b>CoreDNS</b>
+            resolve o nome do Service para o IP.</li>
       </ul>
       <h2>Testando de dentro</h2>
       <p>O Service do tipo padrão (<b>ClusterIP</b>) só existe dentro do cluster. Para testar, entre num pod:
@@ -133,7 +132,7 @@ spec:
 
   licao({
     id: 'n3-licao-ingress-gateway',
-    titulo: 'A portaria do condomínio: Ingress e Gateway API',
+    titulo: 'Ingress e Gateway API: encaminhar tráfego HTTP',
     vidaReal: 'Em vez de uma portaria por empresa, uma portaria só, com um balcão que diz: "/loja, bloco A; blog.condominio, bloco B".',
     limite: 'O balcão não faz nada sozinho: precisa de um controlador instalado no cluster (o "funcionário" do balcão). Sem ele, o Ingress é só um papel na parede.',
     conteudo: `

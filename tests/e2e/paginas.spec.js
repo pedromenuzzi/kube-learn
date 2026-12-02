@@ -102,6 +102,8 @@ test('glossário: a busca filtra (sem precisar de acento)', async ({ page }) => 
   await expect(page.locator('.termo:visible h3')).toHaveText('metrics-server');
   await page.getByLabel('Buscar').fill('reconciliacao');
   await expect(page.locator('.termo:visible h3')).toHaveText('Reconciliação');
+  await page.getByLabel('Buscar').fill('matchLabels');
+  await expect(page.locator('#termo-label')).toBeVisible();
 });
 
 test('preferências: tema e tamanho do texto ficam salvos', async ({ page }) => {

@@ -83,16 +83,16 @@ export const NIVEL0 = [
       <p>Todo programa depende de coisas ao redor: uma versão da linguagem (Node 22, Python 3.12), bibliotecas, arquivos de
          configuração, variáveis de ambiente. No computador de quem escreveu, tudo isso está lá. No servidor, pode faltar
          uma peça, ou ter outra versão dela. Aí nasce a frase mais famosa da computação: <b>"na minha máquina funciona"</b>.</p>
-      <p>O <b>contêiner</b> resolve isso empacotando o programa <b>junto</b> com tudo de que ele precisa. O pacote roda igual
-         no seu notebook, no servidor da empresa e na nuvem, porque leva o próprio "terreno" junto.</p>
+      <p>Uma <b>imagem</b> empacota o programa com suas dependências. Ao iniciar um <b>contêiner</b> dessa imagem, você
+         usa os mesmos arquivos e versões em máquinas compatíveis. Isso reduz as diferenças entre ambientes.</p>
       <h2>O que vai dentro</h2>
       <ul>
         <li>o programa (o seu código, já compilado ou pronto para rodar);</li>
         <li>o que ele usa: a linguagem, as bibliotecas e os arquivos;</li>
         <li>o comando que inicia tudo.</li>
       </ul>
-      <p>O que <b>não</b> vai: um sistema operacional inteiro. O contêiner usa o núcleo (kernel) da máquina onde roda; por
-         isso ele sobe em segundos e ocupa megabytes, não gigabytes como uma máquina virtual.</p>`,
+      <p>O contêiner usa o núcleo (kernel) da máquina onde roda. Por isso, costuma iniciar mais rápido do que uma
+         máquina virtual, que inicializa o próprio sistema operacional.</p>`,
   }),
 
   quiz({
@@ -100,11 +100,11 @@ export const NIVEL0 = [
     titulo: 'Quiz: contêiner ou máquina virtual?',
     vidaReal: 'Um apartamento divide a estrutura do prédio (fundação, água, luz); uma casa tem tudo próprio.',
     limite: 'O isolamento do contêiner é menor que o de uma máquina virtual: um bug grave no kernel afeta todos.',
-    pergunta: '<p>Por que um contêiner sobe em segundos, e uma máquina virtual demora mais?</p>',
+    pergunta: '<p>Por que um contêiner costuma iniciar mais rápido que uma máquina virtual?</p>',
     alternativas: [
-      { texto: 'Porque usa o kernel da máquina onde roda, em vez de ligar outro sistema operacional.', certa: true, explicacao: 'Isso: não há "boot" de sistema. O contêiner é um processo isolado.' },
-      { texto: 'Porque o contêiner não tem arquivos: usa direto os do disco da máquina.', explicacao: 'Tem, sim: os da imagem, separados dos da máquina. O que ele não tem é um kernel próprio.' },
-      { texto: 'Porque o contêiner só roda programas pequenos, e a máquina virtual, sistemas inteiros.', explicacao: 'Roda programas de qualquer tamanho (bancos de dados, inclusive).' },
+      { texto: 'Porque usa o kernel da máquina onde roda, em vez de ligar outro sistema operacional.', certa: true, explicacao: 'A máquina virtual inicializa um sistema operacional. O contêiner inicia o programa como processo isolado e usa o kernel que já está rodando.' },
+      { texto: 'Porque o contêiner não tem arquivos: usa direto os do disco da máquina.', explicacao: 'O contêiner usa os arquivos empacotados na imagem. O que ele compartilha com a máquina é o kernel, que já está rodando.' },
+      { texto: 'Porque o contêiner só roda programas pequenos, e a máquina virtual, sistemas inteiros.', explicacao: 'Um contêiner pode rodar um banco de dados ou outro programa grande. A diferença é que ele usa o kernel existente. A máquina virtual inicializa o próprio sistema.' },
     ],
   }),
 
@@ -114,20 +114,20 @@ export const NIVEL0 = [
     vidaReal: 'A imagem é o módulo pré-fabricado que sai da fábrica sempre igual; o contêiner é esse módulo instalado e funcionando na obra.',
     limite: 'De um módulo de verdade sai uma casa só; de uma imagem saem quantos contêineres você quiser, ao mesmo tempo.',
     conteudo: `
-      <p>Duas palavras que todo mundo confunde no começo:</p>
+      <p>No primeiro Pod, você usou <code>nginx:1.27</code>. Esse endereço identifica a <b>imagem</b>. Quando o nginx
+         começa a rodar, você tem um <b>contêiner</b> criado a partir dela.</p>
       <ul>
-        <li><b>Imagem</b>: o pacote pronto, parado, que não muda. É um arquivo (na verdade, um conjunto de camadas) guardado
-            num registry.</li>
-        <li><b>Contêiner</b>: a imagem <b>rodando</b>. Tem um processo vivo, memória ocupada, um endereço de rede.</li>
+        <li><b>Imagem</b> é o pacote com o programa e os arquivos de que ele precisa. Você pode armazená-la num registry.</li>
+        <li><b>Contêiner</b> é uma instância em execução a partir dessa imagem. Cada contêiner tem seu próprio processo e ciclo de vida.</li>
       </ul>
-      <p>Da mesma imagem <code>nginx:1.27</code> você pode rodar 1, 3 ou 300 contêineres. Se um contêiner quebra, ninguém
-         conserta: joga fora e cria outro a partir da mesma imagem. É isso que o Kubernetes faz o dia inteiro.</p>
+      <p>Na próxima prática você vai criar três Pods a partir de <code>nginx:1.27</code>. Antes de aplicar, preveja
+         quantos nomes diferentes vão aparecer em <code>kubectl get pods</code>.</p>
       <h2>Camadas</h2>
-      <p>Uma imagem é feita de camadas empilhadas: o sistema básico, depois a linguagem, depois as bibliotecas, depois o seu
-         código. Camadas iguais são baixadas uma vez só e reaproveitadas, como lajes pré-moldadas que servem para vários
-         prédios.</p>
+      <p>Uma imagem pode incluir camadas para o sistema básico, as bibliotecas e o código da aplicação. A máquina pode
+         reaproveitar camadas que já baixou.</p>
       <h2>O Dockerfile</h2>
-      <p>A receita da imagem se chama <b>Dockerfile</b>. Cada instrução vira uma camada:</p>
+      <p>O <b>Dockerfile</b> descreve como montar uma imagem. <code>COPY</code> e <code>RUN</code> preparam os arquivos.
+         <code>CMD</code> define o comando padrão para quando um contêiner iniciar.</p>
       <pre><code>FROM node:22-alpine        # a base: Linux mínimo com Node 22
 WORKDIR /app
 COPY package*.json ./
@@ -172,12 +172,12 @@ CMD ["node", "server.js"]  # o comando que roda quando o contêiner sobe</code><
     titulo: 'Quiz: imagem ou contêiner?',
     vidaReal: 'O módulo pré-fabricado (imagem) e o módulo instalado e funcionando (contêiner).',
     limite: 'Da mesma imagem saem vários contêineres ao mesmo tempo.',
-    pergunta: '<p>Qual frase está <b>certa</b>?</p>',
+    pergunta: '<p>Você iniciou três cópias do nginx a partir de <code>nginx:1.27</code>. Como a imagem e os contêineres se relacionam?</p>',
     alternativas: [
-      { texto: 'O contêiner é a imagem rodando, com um processo vivo.', certa: true, explicacao: 'Isso. A imagem é o pacote parado; o contêiner é ela em execução.' },
-      { texto: 'A imagem é o que sobra do contêiner depois que ele para.', explicacao: 'Não: a imagem existe antes (é de onde o contêiner nasce) e continua igual depois.' },
-      { texto: 'Cada imagem só pode ter um contêiner de cada vez.', explicacao: 'Não: da mesma imagem saem quantos contêineres você quiser, ao mesmo tempo.' },
-      { texto: 'Para mudar o programa, você edita a imagem que já existe.', explicacao: 'Não: imagem não se edita. Você gera uma imagem nova (outra tag).' },
+      { texto: 'Cada cópia em execução é um contêiner criado da mesma imagem.', certa: true, explicacao: 'A imagem fornece os mesmos arquivos para as três cópias. Cada contêiner tem seu próprio processo e pode parar separadamente.' },
+      { texto: 'A imagem é o que sobra do contêiner depois que ele para.', explicacao: 'A imagem já existia quando você iniciou as cópias. Ela continua disponível para iniciar outras, mesmo depois de um contêiner parar.' },
+      { texto: 'Cada imagem só pode ter um contêiner de cada vez.', explicacao: 'Vários contêineres podem começar da mesma imagem e rodar ao mesmo tempo. Cada um tem seu próprio processo.' },
+      { texto: 'Para mudar o programa, você edita a imagem que já existe.', explicacao: 'Você constrói uma nova imagem com o programa atualizado e pode apontar uma tag para ela. Os contêineres novos usam a imagem que você especificar.' },
     ],
   }),
 
@@ -188,9 +188,9 @@ CMD ["node", "server.js"]  # o comando que roda quando o contêiner sobe</code><
     limite: 'Na fábrica cada módulo custa material; contêineres da mesma imagem dividem as camadas no disco.',
     pergunta: '<p>Você baixou a imagem <code>nginx:1.27</code> uma vez. Quantos contêineres dá para rodar com ela?</p>',
     alternativas: [
-      { texto: 'Um: para rodar outro, é preciso baixar a imagem de novo.', explicacao: 'Não precisa baixar de novo: a imagem já está no disco e é reaproveitada.' },
-      { texto: 'Quantos a máquina aguentar, todos da mesma imagem.', certa: true, explicacao: 'Isso. O limite é a memória e a CPU da máquina, não a imagem.' },
-      { texto: 'Dois: um principal e um de reserva, que assume se o primeiro cair.', explicacao: 'Não existe esse limite. Reserva é uma decisão sua (réplicas), não da imagem.' },
+      { texto: 'Um: para rodar outro, é preciso baixar a imagem de novo.', explicacao: 'Na mesma máquina, as camadas da imagem que já estão no disco podem ser usadas para as próximas cópias.' },
+      { texto: 'Quantos a máquina aguentar, todos da mesma imagem.', certa: true, explicacao: 'As cópias usam a mesma imagem. Cada contêiner em execução precisa dos seus próprios recursos, como CPU e memória.' },
+      { texto: 'Dois: um principal e um de reserva, que assume se o primeiro cair.', explicacao: 'Você escolhe quantas cópias criar. A quantidade e a função de cada réplica fazem parte da configuração da aplicação.' },
     ],
   }),
 

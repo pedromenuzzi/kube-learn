@@ -6,7 +6,7 @@
     "limite": "The contract only checks the tag on the door (the labels): a stranger’s apartment with the same tag counts as “part of the team.”"
   },
   "n2-licao-deployment": {
-    "titulo": "Deployment: the renovation in stages",
+    "titulo": "Deployment: update Pods in stages",
     "enunciado": "\n      <p>The <b>Deployment</b> manages ReplicaSets for you. When the template changes (another image, another variable), it creates\n         a <b>new ReplicaSet</b> and moves the pods from the old one to the new one, a little at a time: the <b>rolling update</b>.</p>\n      <pre><code>deployment/loja\n└── replicaset/loja-6fdbb7c54b   (the suffix is a hash of the template)\n    ├── pod/loja-6fdbb7c54b-8m9n7\n    ├── pod/loja-6fdbb7c54b-9zjrw\n    └── pod/loja-6fdbb7c54b-s742d</code></pre>\n      <p>The everyday commands:</p>\n      <ul>\n        <li><code>kubectl rollout status deploy/loja</code>: follows the rollout until it’s done;</li>\n        <li><code>kubectl rollout history deploy/loja</code>: the revisions (each old ReplicaSet is one);</li>\n        <li><code>kubectl rollout undo deploy/loja</code>: goes back to the previous revision;</li>\n        <li><code>kubectl scale deploy/loja --replicas=5</code>: changes the count (this does <b>not</b> create a revision).</li>\n      </ul>\n      <p><b>To finish:</b> apply the Deployment in the editor and look at the Deployment → ReplicaSet → Pods tree in the\n         🌳 Resources tab. Then, ⬆ Submit.</p>",
     "vidaReal": "A renovation in stages: swap one apartment at a time, without closing the condo, and keep the old plans so you can undo it.",
     "limite": "In a real renovation someone checks that the new apartment turned out fine; here, without a readinessProbe (level 6), “the program started” already counts as ready.",
@@ -48,8 +48,8 @@
     ]
   },
   "n2-seletor-torto": {
-    "titulo": "The tag doesn’t match the contract",
-    "enunciado": "\n      <p>This Deployment is rejected when you apply it. Read the error (and the 🏠 box under it) and fix the YAML, keeping the\n         selector <code>app: loja</code>.</p>",
+    "titulo": "Deployment: fix labels and the selector",
+    "enunciado": "\n      <p>This Deployment should create three Pods for the store. Compare the three places where <code>app</code> appears in the YAML.</p>\n      <ul>\n        <li><code>metadata.labels</code> labels the Deployment itself.</li>\n        <li><code>spec.selector.matchLabels</code> specifies the labels Pods need in order to be selected.</li>\n        <li><code>spec.template.metadata.labels</code> sets the labels on each new Pod.</li>\n      </ul>\n      <p>Which field is preventing the Pods from being created? Select <b>Apply</b>, read the error, and fix the YAML.\n         Keep <code>app: loja</code> in the selector.</p>",
     "dica": "spec.selector.matchLabels must be contained in spec.template.metadata.labels.",
     "vidaReal": "Searching for the “loja” label leaves out the doors marked “lojinha”.",
     "limite": "The API rejects a Deployment if its selector does not match the labels on the Pod template.",
@@ -60,7 +60,8 @@
       {
         "descricao": "the 3 pods come up"
       }
-    ]
+    ],
+    "comoSaber": "Apply your fix, use <code>+30s</code> to advance the clock, and run <code>kubectl get pods -l app=loja</code>. Look for three Pods with <code>1/1</code> in READY."
   },
   "kubectl-escalar": {
     "titulo": "Black Friday: more replicas from the terminal",

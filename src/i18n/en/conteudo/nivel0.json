@@ -20,33 +20,33 @@
   },
   "n0-funciona-na-minha-maquina": {
     "titulo": "“It works on my machine”",
-    "enunciado": "\n      <p>Every program depends on things around it: a language version (Node 22, Python 3.12), libraries, configuration\n         files, environment variables. On the computer of whoever wrote it, all of that is there. On the server, a piece may\n         be missing, or be a different version. That’s how the most famous phrase in computing is born: <b>“it works on my machine”</b>.</p>\n      <p>A <b>container</b> solves this by packaging the program <b>together</b> with everything it needs. The package runs the\n         same on your laptop, on the company server and in the cloud, because it brings its own “plot of land” along.</p>\n      <h2>What goes inside</h2>\n      <ul>\n        <li>the program (your code, already compiled or ready to run);</li>\n        <li>what it uses: the language, the libraries and the files;</li>\n        <li>the command that starts it all.</li>\n      </ul>\n      <p>What does <b>not</b> go inside: an entire operating system. The container uses the core (kernel) of the machine it runs on;\n         that’s why it starts in seconds and takes up megabytes, not gigabytes like a virtual machine.</p>",
+    "enunciado": "\n      <p>Every program depends on things around it: a language version (Node 22, Python 3.12), libraries, configuration\n         files, environment variables. On the computer of whoever wrote it, all of that is there. On the server, a piece may\n         be missing, or be a different version. That’s how the most famous phrase in computing is born: <b>“it works on my machine”</b>.</p>\n      <p>An <b>image</b> packages a program with its dependencies. Starting a <b>container</b> from that image gives you\n         the same files and versions on compatible machines. That reduces differences between environments.</p>\n      <h2>What goes inside</h2>\n      <ul>\n        <li>the program (your code, already compiled or ready to run);</li>\n        <li>what it uses: the language, the libraries and the files;</li>\n        <li>the command that starts it all.</li>\n      </ul>\n      <p>A container uses the host machine’s kernel. It usually starts faster than a virtual machine, which boots its own operating system.</p>",
     "vidaReal": "A house built brick by brick on each client’s lot: every build turns out a little different, because the lot, the bricklayer and the materials change.",
     "limite": "A program doesn’t “crumble” bit by bit like a house: either it finds what it needs, or it stops working all at once."
   },
   "n0-quiz-vm": {
     "titulo": "Quiz: container or virtual machine?",
-    "enunciado": "<p>Why does a container start in seconds, while a virtual machine takes longer?</p>",
+    "enunciado": "<p>Why does a container usually start faster than a virtual machine?</p>",
     "vidaReal": "An apartment shares the building’s structure (foundation, water, power); a house has all of its own.",
     "limite": "A container’s isolation is weaker than a virtual machine’s: a serious kernel bug affects all of them.",
     "alternativas": [
       {
         "texto": "Because it uses the host machine’s kernel instead of booting another operating system.",
-        "explicacao": "Right: there’s no system “boot”. The container is an isolated process."
+        "explicacao": "A virtual machine boots an operating system. A container starts the program as an isolated process and uses the kernel that is already running."
       },
       {
         "texto": "Because the container has no files: it uses the machine’s disk directly.",
-        "explicacao": "It does: the image’s files, separate from the machine’s. What it doesn’t have is its own kernel."
+        "explicacao": "The container uses the files packaged in the image. It shares the host’s already-running kernel."
       },
       {
         "texto": "Because the container only runs small programs, and the virtual machine, whole systems.",
-        "explicacao": "It runs programs of any size (databases included)."
+        "explicacao": "A container can run a database or another large program. It uses the existing kernel. A virtual machine boots its own operating system."
       }
     ]
   },
   "n0-imagem-e-conteiner": {
     "titulo": "Image and container",
-    "enunciado": "\n      <p>Two words everyone mixes up at first:</p>\n      <ul>\n        <li><b>Image</b>: the finished package, at rest, that never changes. It’s a file (actually, a set of layers) stored\n            in a registry.</li>\n        <li><b>Container</b>: the image <b>running</b>. It has a live process, memory in use, a network address.</li>\n      </ul>\n      <p>From the same <code>nginx:1.27</code> image you can run 1, 3 or 300 containers. If a container breaks, nobody\n         fixes it: you throw it away and create another one from the same image. That’s what Kubernetes does all day long.</p>\n      <h2>Layers</h2>\n      <p>An image is made of stacked layers: the base system, then the language, then the libraries, then your\n         code. Identical layers are downloaded only once and reused, like precast slabs that serve several\n         buildings.</p>\n      <h2>The Dockerfile</h2>\n      <p>The image’s recipe is called a <b>Dockerfile</b>. Each instruction becomes a layer:</p>\n      <pre><code>FROM node:22-alpine        # the base: minimal Linux with Node 22\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci                 # installs the dependencies\nCOPY . .                   # your code\nCMD [\"node\", \"server.js\"]  # the command that runs when the container starts</code></pre>",
+    "enunciado": "\n      <p>In your first Pod, you used <code>nginx:1.27</code>. That reference identifies the <b>image</b>. When nginx starts,\n         you have a <b>container</b> created from that image.</p>\n      <ul>\n        <li>An <b>image</b> packages the program and the files it needs. You can store it in a registry.</li>\n        <li>A <b>container</b> is a running instance created from an image. Each container has its own process and lifecycle.</li>\n      </ul>\n      <p>In the next exercise, you’ll create three Pods from <code>nginx:1.27</code>. Before you apply it, predict how many\n         different names you’ll see in <code>kubectl get pods</code>.</p>\n      <h2>Layers</h2>\n      <p>An image can include layers for the base system, libraries, and application code. A machine can reuse layers it already downloaded.</p>\n      <h2>The Dockerfile</h2>\n      <p>A <b>Dockerfile</b> describes how to build an image. <code>COPY</code> and <code>RUN</code> prepare the files.\n         <code>CMD</code> sets the default command when a container starts.</p>\n      <pre><code>FROM node:22-alpine        # the base: minimal Linux with Node 22\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci                 # installs the dependencies\nCOPY . .                   # your code\nCMD [\"node\", \"server.js\"]  # the command that runs when the container starts</code></pre>",
     "vidaReal": "The image is the prefab module that always leaves the factory the same; the container is that module installed and working on the site.",
     "limite": "A real module becomes just one house; an image becomes as many containers as you want, at the same time."
   },
@@ -68,25 +68,25 @@
   },
   "n0-quiz-imagem-conteiner": {
     "titulo": "Quiz: image or container?",
-    "enunciado": "<p>Which sentence is <b>right</b>?</p>",
+    "enunciado": "<p>You started three copies of nginx from <code>nginx:1.27</code>. How are the image and containers related?</p>",
     "vidaReal": "The prefab module (image) and the module installed and working (container).",
     "limite": "Several containers come from the same image at the same time.",
     "alternativas": [
       {
-        "texto": "The container is the image running, with a live process.",
-        "explicacao": "Right. The image is the package at rest; the container is the image in execution."
+        "texto": "Each running copy is a container created from the same image.",
+        "explicacao": "The image supplies the same files to all three copies. Each container has its own process and can stop independently."
       },
       {
         "texto": "The image is what’s left of the container after it stops.",
-        "explicacao": "No: the image exists before (it’s where the container comes from) and stays the same after."
+        "explicacao": "The image existed before you started the copies. You can still use it to start more containers after one stops."
       },
       {
         "texto": "Each image can only have one container at a time.",
-        "explicacao": "No: from the same image you get as many containers as you want, at the same time."
+        "explicacao": "Multiple containers can start from the same image and run at the same time. Each has its own process."
       },
       {
         "texto": "To change the program, you edit the image that already exists.",
-        "explicacao": "No: images aren’t edited. You build a new image (another tag)."
+        "explicacao": "You build a new image with the updated program and can point a tag at it. New containers use the image you specify."
       }
     ]
   },
@@ -98,15 +98,15 @@
     "alternativas": [
       {
         "texto": "One: to run another, you have to download the image again.",
-        "explicacao": "No need to download it again: the image is already on disk and gets reused."
+        "explicacao": "On the same machine, layers already downloaded to disk can be reused for the next copies."
       },
       {
         "texto": "As many as the machine can handle, all from the same image.",
-        "explicacao": "Right. The limit is the machine’s memory and CPU, not the image."
+        "explicacao": "The copies use the same image. Each running container needs resources of its own, including CPU and memory."
       },
       {
         "texto": "Two: a main one and a spare, which takes over if the first one fails.",
-        "explicacao": "There’s no such limit. A spare is your decision (replicas), not the image’s."
+        "explicacao": "You choose how many copies to create. The number and purpose of each replica are part of the application configuration."
       }
     ]
   },

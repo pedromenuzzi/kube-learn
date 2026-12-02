@@ -32,16 +32,16 @@ export const explicacoes = { REGRAS, STATUS };
 export const ui = { ...uiExercicio, ...uiPaginas, ...uiEngajamento };
 
 export const niveis = {
-  0: { titulo: 'Containers', descricao: 'Before Kubernetes: image, container, registry and tags.' },
-  1: { titulo: 'Cluster, kubectl and Pods', descricao: 'The condo’s management office, kubectl and your first pod.' },
+  0: { titulo: 'Containers', descricao: 'Run your first Pod and practice using images, containers, registries, and tags.' },
+  1: { titulo: 'Cluster, kubectl and Pods', descricao: 'Learn the cluster components, read YAML manifests, and inspect Pods with kubectl.' },
   2: { titulo: 'ReplicaSet and Deployment', descricao: 'Keeping replicas running and switching versions without taking anyone down.' },
-  3: { titulo: 'Services and networking', descricao: 'A fixed phone extension, DNS, Ingress and Gateway API.' },
+  3: { titulo: 'Services and networking', descricao: 'Connect clients to Pods with Services, DNS, Ingress, and Gateway API.' },
   4: { titulo: 'Configuration and storage', descricao: 'ConfigMap, Secret, volumes and StatefulSet.' },
-  5: { titulo: 'Jobs, CronJobs and DaemonSets', descricao: 'One-off tasks, scheduled routines, a fire extinguisher in every building and the inspection before moving in.' },
+  5: { titulo: 'Jobs, CronJobs and DaemonSets', descricao: 'Run one-off tasks, schedule routines, and run an agent on each node.' },
   6: { titulo: 'Health and resources', descricao: 'Probes, requests and limits, OOMKilled, autoscaling and quotas.' },
-  7: { titulo: 'Scheduling and maintenance', descricao: 'Who lives in which building: affinity, taints, cordon, drain, PDB and the power outage.' },
-  8: { titulo: 'Security', descricao: 'Badges (RBAC), turnstiles (NetworkPolicy) and the fire code (securityContext and Pod Security).' },
-  9: { titulo: 'Troubleshooting', descricao: 'The building manager’s on-call shift: 20 real incidents, each in a cluster that arrives already broken.' },
-  10: { titulo: 'Helm, Kustomize and GitOps', descricao: 'The builder’s standard design, the same blueprint in every city, the new form and the blueprint filed at the notary.' },
+  7: { titulo: 'Scheduling and maintenance', descricao: 'Choose where Pods run and prepare nodes for maintenance with cordon, drain, and PDBs.' },
+  8: { titulo: 'Security', descricao: 'Manage permissions with RBAC, traffic with NetworkPolicy, and how Pods run with security policies.' },
+  9: { titulo: 'Troubleshooting', descricao: 'Investigate symptoms and fix problems in clusters with existing faults.' },
+  10: { titulo: 'Helm, Kustomize and GitOps', descricao: 'Package applications, customize manifests, and sync cluster configuration with Git.' },
   11: { titulo: 'Final projects', descricao: 'Everything together, in stages: each stage starts from what you did in the one before.' },
 };
