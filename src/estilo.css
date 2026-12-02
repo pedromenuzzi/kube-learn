@@ -407,22 +407,26 @@ canvas.navio { image-rendering: pixelated; width: 100%; height: auto; display: b
 .nivel-selo p { margin: 0; }
 
 /* ---------- glossário ---------- */
-.glossario-barra { display: grid; gap: 0.6rem; padding: 0.8rem; margin: 1rem 0 1.25rem; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-g); box-shadow: var(--sombra-1); }
+.glossario-barra { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; padding: 0.8rem; margin: 1rem 0 1.25rem; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-g); box-shadow: var(--sombra-1); }
 .campo-busca { position: relative; display: flex; align-items: center; }
 .campo-busca .icone { position: absolute; left: 0.75rem; color: var(--suave); pointer-events: none; }
-.campo-busca input { width: 100%; padding-left: 2.4rem; border-radius: 999px; }
-.filtros { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-@media (max-width: 47.99rem) { .filtros { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: thin; } }
-.filtros button { flex: none; min-height: 2rem !important; padding: 0.2rem 0.75rem !important; border-radius: 999px !important; font-size: 0.85rem !important; box-shadow: none !important; }
-.filtros button[aria-pressed="true"] { background: var(--destaque); border-color: var(--destaque); color: var(--texto-botao); }
+.campo-busca input { width: 100%; min-width: 0; padding-left: 2.4rem; border-radius: 999px; }
+.glossario-filtro, .glossario-atalhos, .consulta-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.65rem; }
+.glossario-filtro select { max-width: 100%; min-width: 0; }
+@media (max-width: 35rem) { .glossario-filtro select { flex: 1 1 10rem; } }
+.glossario-atalhos { padding-top: 0.6rem; border-top: 1px solid var(--borda); }
+.glossario-atalhos button[data-consulta] { min-height: 2.25rem; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.85rem; box-shadow: none; }
 .grupo-glossario h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; margin: 1.75rem 0 0.75rem; }
 .grade-termos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 0.85rem; }
-.termo { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-g); padding: 1rem 1.1rem; margin: 0; box-shadow: var(--sombra-1); display: flex; flex-direction: column; gap: 0.4rem; }
-.termo h3 { margin: 0; font-size: 1.05rem; }
-.termo p { margin: 0; font-size: 0.95rem; }
-.termo .vida-real, .termo .limite { font-size: 0.9rem; padding: 0.45rem 0.6rem; border-radius: var(--raio-p); background: var(--superficie-2); }
-.termo .limite { color: var(--suave); }
-.termo pre { margin: 0.2rem 0 0; background: var(--superficie-2); border: 1px solid var(--borda); padding: 0.4rem 0.6rem; border-radius: var(--raio-p); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.82rem; }
+:is(.termo, .consulta-glossario) { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-g); padding: 1rem 1.1rem; margin: 0; box-shadow: var(--sombra-1); display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+:is(.termo, .consulta-glossario) h3 { margin: 0; font-size: 1.05rem; }
+:is(.termo, .consulta-glossario) p { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+:is(.termo, .consulta-glossario) pre { margin: 0.2rem 0 0; background: var(--superficie-2); border: 1px solid var(--borda); padding: 0.4rem 0.6rem; border-radius: var(--raio-p); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; }
+.consulta-glossario { border-top: 3px solid var(--destaque); }
+.consulta-acoes .link-botao { padding-left: 0; color: var(--destaque); }
+.glossario-analogia { border-top: 1px solid var(--borda); padding-top: 0.4rem; color: var(--suave); font-size: 0.9rem; }
+.glossario-analogia summary { cursor: pointer; }
+.glossario-analogia p { margin-top: 0.35rem; }
 
 /* ---------- diálogo de acessibilidade ---------- */
 :is(dialog.preferencias, dialog.feedback, dialog.edicao) { background: var(--superficie); color: var(--texto); border: 1px solid var(--borda); border-radius: var(--raio-g); padding: 0; width: min(28rem, calc(100vw - 2rem)); box-shadow: var(--sombra-3); }

@@ -5,7 +5,7 @@ import { resolverRota } from './rotas.js';
 import { itemDoIndice, NIVEIS } from './conteudo/indice.js';
 import { conquistasMigradas } from './jogo/gamificacao.js';
 import { ler, gravar, CHAVES } from './armazenamento.js';
-import { paginaInicio, paginaTrilha, paginaGlossario, paginaTroubleshooting, paginaOficina, paginaPlantao, paginaDiario } from './ui/paginas.js';
+import { paginaInicio, paginaTrilha, paginaTroubleshooting, paginaOficina, paginaPlantao, paginaDiario } from './ui/paginas.js';
 import { aplicarPreferencias, montarPreferencias } from './ui/preferencias.js';
 import { paginaCertificado, paginaPrivacidade } from './ui/certificado.js';
 import { montarTopo, atualizarTopo, montarRodape } from './ui/topo.js';
@@ -104,7 +104,7 @@ const PAGINAS = {
   '/oficina': paginaOficina,
   '/plantao': paginaPlantao,
   '/diario': paginaDiario,
-  '/glossario': paginaGlossario,
+  '/glossario': () => import('./ui/glossario.js').then((m) => m.paginaGlossario()),
   '/revisao': (_, opcoes) => import('./ui/revisao.js').then((m) => m.paginaRevisao(_, opcoes)),
   '/certificado': paginaCertificado,
   '/privacidade': paginaPrivacidade,

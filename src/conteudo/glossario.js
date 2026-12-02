@@ -1,4 +1,4 @@
-// O dicionário do condomínio: cada termo tem a definição, a comparação com a vida real (vidaReal), onde a
+// Glossário de Kubernetes: cada termo tem a definição, a comparação com a vida real (vidaReal), onde a
 // comparação quebra (limite) e um exemplo. `nivel` é o nível em que o termo aparece primeiro; `item`, o id da missão (do
 // mesmo nível) que o apresenta: o cartão da Revisão do dia só entra depois dela (src/jogo/revisao.js).
 // O id do termo não muda: o estado da revisão é guardado por ele (tests/ids-glossario.json).
@@ -88,9 +88,9 @@ export const GLOSSARIO = [
   t('service', 3, 'n3-licao-service', 'Service', 'Um endereço fixo (IP e nome no DNS) para um grupo de pods escolhidos por labels, que distribui as conexões entre eles.',
     'O ramal fixo da empresa: as pessoas mudam de apartamento, o ramal fica.',
     'O ramal só toca nos apartamentos prontos (readiness); se nenhum está pronto, a ligação é recusada.', 'kubectl expose deploy web --port=80'),
-  t('endpoints', 3, 'n3-licao-service', 'Endpoints', 'A lista atual de IPs e portas dos pods prontos atrás de um Service.',
+  t('endpoints', 3, 'n3-licao-service', 'EndpointSlices e Endpoints', 'EndpointSlices registram os endereços e as portas por trás de um Service e indicam quais endpoints estão prontos. Endpoints é a API legada.',
     'A lista de apartamentos atrás do ramal.',
-    'Ela muda o tempo todo, sozinha: nunca escreva os IPs dos pods à mão.', 'kubectl get endpoints web'),
+    'Com um seletor, o Kubernetes mantém a lista atualizada conforme os Pods mudam.', 'kubectl get endpointslices -l kubernetes.io/service-name=loja -o yaml'),
   t('kube-proxy', 3, 'n3-licao-service', 'kube-proxy', 'O programa em cada node que faz o IP do Service funcionar: escreve as regras de rede do node (iptables ou nftables) que mandam cada conexão para um dos pods prontos.',
     'O técnico de telefonia de cada prédio: liga os fios para que a chamada do ramal toque num dos apartamentos que atendem.',
     'Ele não fica no meio da ligação: só deixa os fios prontos (regras do kernel), e é o kernel que repassa cada chamada. Com alguns plugins de rede (como o Cilium), nem há técnico: o plugin faz esse papel.', 'iptables -t nat -L KUBE-SERVICES'),

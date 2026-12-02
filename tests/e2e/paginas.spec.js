@@ -106,6 +106,32 @@ test('glossário: a busca filtra (sem precisar de acento)', async ({ page }) => 
   await expect(page.locator('#termo-label')).toBeVisible();
 });
 
+test('glossário: busca por tarefa, copia o comando e conserva a consulta na troca de idioma', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('#/glossario');
+  await page.getByRole('button', { name: 'Pod não sobe', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Resultados da busca' })).toBeFocused();
+  const busca = page.getByRole('searchbox', { name: 'Buscar' });
+  await busca.fill('como ver logs de um pod');
+  const guia = page.locator('.consulta-glossario').first();
+  await expect(guia.getByRole('heading')).toHaveText('Ver logs de um Pod');
+  await expect(guia.getByRole('link', { name: 'Praticar na trilha' })).toHaveAttribute('href', '#/ex/n1-diario');
+  await guia.getByRole('button', { name: 'Copiar comando de Ver logs de um Pod' }).click();
+  await expect(guia.getByRole('status')).toHaveText('Comando copiado.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('kubectl logs web');
+
+  await page.getByRole('combobox', { name: 'Assunto' }).selectOption('8');
+  await expect(page.getByText('Nenhum resultado.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Buscar em todos os assuntos' }).click();
+  await expect(guia.getByRole('heading')).toHaveText('Ver logs de um Pod');
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await expect(search).toHaveValue('como ver logs de um pod');
+  await expect(guia.getByRole('heading')).toHaveText('Read Pod logs');
+  await search.fill('kubectl logs minha-api -n minha-equipe --previous');
+  await expect(guia.locator('code')).toHaveText('kubectl logs web --previous');
+});
+
 test('preferências: tema e tamanho do texto ficam salvos', async ({ page }) => {
   await page.goto('#/');
   await page.getByRole('button', { name: 'Acessibilidade' }).click();

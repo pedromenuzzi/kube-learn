@@ -182,11 +182,11 @@
     "exemplo": "kubectl expose deploy web --port=80"
   },
   "endpoints": {
-    "termo": "Endpoints",
-    "definicao": "The current list of IPs and ports of the ready pods behind a Service.",
+    "termo": "EndpointSlices and Endpoints",
+    "definicao": "EndpointSlices record addresses and ports behind a Service and indicate which endpoints are ready. Endpoints is the legacy API.",
     "vidaReal": "The list of apartments behind the phone extension.",
-    "limite": "It changes all the time, on its own: never write pod IPs by hand.",
-    "exemplo": "kubectl get endpoints web"
+    "limite": "With a selector, Kubernetes keeps the list up to date as Pods change.",
+    "exemplo": "kubectl get endpointslices -l kubernetes.io/service-name=loja -o yaml"
   },
   "kube-proxy": {
     "termo": "kube-proxy",
