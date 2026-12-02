@@ -209,6 +209,12 @@ h1.pixel, h2.pixel { font-size: var(--pixel-3); line-height: 1.5; text-wrap: bal
   body { padding-bottom: calc(4.2rem + env(safe-area-inset-bottom)); }
   html { scroll-padding: 3.75rem 0 calc(4.2rem + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 22rem) {
+  .topo-dentro { gap: 0.5rem; padding-inline: 0.5rem; }
+  .topo-direita { gap: 0.25rem; }
+  .placar-item { padding-inline: 0.1rem; }
+  .topo .idiomas button { padding-inline: 0.4rem; }
+}
 
 /* ---------- conteúdo e rodapé ---------- */
 main { flex: 1; width: 100%; max-width: 50rem; margin: 0 auto; padding: 2.25rem 1.25rem 3rem; }

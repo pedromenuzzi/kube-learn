@@ -1,6 +1,7 @@
 // A Revisão do dia só cobra o que a trilha já ensinou, marca a resposta certa (com texto, não só cor), atravessa a troca
 // de idioma no meio da sessão e, feita a sessão, não traz termo novo nem fica cobrando na aba.
 import { test, expect } from './base.js';
+import { GLOSSARIO } from '../../src/conteudo/glossario.js';
 
 const comProgresso = (page, ids) => page.addInitScript((lista) => {
   if (sessionStorage.getItem('semeado')) return;
@@ -70,6 +71,33 @@ test('trocar o idioma depois de responder não deixa responder de novo', async (
   await expect(page.locator('.cartao-revisao button[type=submit]')).toBeDisabled();
   await page.locator('[data-proximo]').click();
   await expect(page.getByText('Card 2 of 10')).toBeVisible();
+});
+
+test('o cartão do Scheduler explica a resposta e o papel do kubelet depois de um erro', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await comProgresso(page, ['n0-quiz-latest', 'n1-licao-condominio']);
+  await page.addInitScript((ids) => {
+    localStorage.setItem('kube-learn:revisao', JSON.stringify(Object.fromEntries(ids.map((id) => [id, { caixa: 5, proxima: '2026-12-31' }]))));
+  }, GLOSSARIO.filter((g) => g.id !== 'scheduler').map((g) => g.id));
+  await page.goto('#/revisao');
+  await expect(page.locator('.cartao-revisao legend')).toContainText('Um Pod novo ainda está sem node.');
+  await page.getByRole('radio', { name: 'kubelet', exact: true }).check();
+  await page.getByRole('button', { name: 'Responder', exact: true }).click();
+  const retorno = page.getByRole('status').filter({ hasText: 'Por que essa é a resposta' });
+  await expect(retorno).toContainText('O scheduler filtra os nodes');
+  await expect(retorno).toContainText('O kubelet trabalha no node que já foi escolhido.');
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect(retorno.getByRole('link', { name: 'Rever na trilha' })).toHaveAttribute('href', '#/ex/n1-licao-condominio');
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(page.getByRole('radio', { name: /^kubelet\s*, your answer$/ })).toBeChecked();
+  await expect(page.getByText('The kubelet works on an assigned node.', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Review in the learning path' }).click();
+  await expect(page.getByRole('heading', { name: 'Cluster components' })).toBeVisible();
+  await page.goto('#/revisao');
+  await expect(page.getByText('The scheduler filters nodes', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(page.getByText('Review done: 0 of 1 right.')).toBeVisible();
 });
 
 /** A caixa de `el` fica entre o topo e a barra de abas do celular (ou o pé da tela). */

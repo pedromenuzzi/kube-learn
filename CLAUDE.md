@@ -20,6 +20,8 @@ seção da fase pedida antes de mexer (fases em §15, simulador em §8, formato 
 - **Todo exercício novo passa pelo teste da trilha inteira:** a solução passa em todos os casos (inclusive os ocultos)
   e o código inicial ainda falha.
 - **Toda analogia do glossário tem `vidaReal` e `limite`** (onde a analogia quebra).
+- **Revisão do dia:** cada ID do glossário tem um cartão em `src/conteudo/cartoes-revisao.js` e sua tradução em
+  `src/i18n/en/conteudo/cartoes-revisao.js`. A primeira opção é a correta. Cada opção tem uma explicação própria.
 - **Acessibilidade básica não é opcional:** teclado, foco visível, `aria-live` nos resultados, contraste AA, "reduzir
   movimento". O pixel art é enfeite (`aria-hidden`) com uma lista acessível por baixo.
 - **Licença:** código AGPL-3.0-or-later, conteúdo CC BY-SA 4.0. Arquivo copiado do DivergeTerraform leva no topo um

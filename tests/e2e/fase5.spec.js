@@ -19,7 +19,7 @@ test('revisão do dia: responder um cartão mostra a explicação e tira o cart�
   await expect(page.getByText('Cartão 1 de 4')).toBeVisible(); // o térreo tem 4 termos no glossário
   await page.locator('.cartao-revisao input[type=radio]').first().check();
   await page.getByRole('button', { name: 'Responder' }).click();
-  await expect(page.locator('.quiz-retorno')).toContainText('Onde quebra');
+  await expect(page.locator('.quiz-retorno')).toContainText('Por que essa é a resposta');
   await page.getByRole('button', { name: 'Próximo cartão' }).click();
   await expect(page.getByText('Cartão 2 de 4')).toBeVisible();
   await page.reload();

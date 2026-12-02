@@ -51,9 +51,9 @@ de lá obriga o nosso projeto a ser AGPL**. A decisão está na §13.
 A trilha combina leitura, prática e revisão:
 
 ```
- 1. Vida real        2. Conceito          3. Mão na massa         4. Feedback            5. Revisão
- analogia curta  →   o que é, para que  →  YAML e/ou kubectl   →  testes + explicação →  cartões em dias
-                     serve, exemplo        no cluster simulado     do erro em pt-BR       espaçados
+ 1. Conceito         2. Mão na massa         3. Feedback            4. Revisão
+ o que é, quando  →  YAML e/ou kubectl   →  testes e explicação →  situações práticas
+ usar e exemplo      no cluster simulado     do resultado          em dias espaçados
 ```
 
 Regras pedagógicas, válidas para todo conteúdo:
@@ -61,15 +61,15 @@ Regras pedagógicas, válidas para todo conteúdo:
 1. **Apresente o conceito com clareza.** Use uma comparação com a vida real quando ela ajudar o aluno a entender o termo técnico.
 2. **O glossário explica o limite da analogia.** No caso do Secret, o glossário explica que qualquer pessoa com acesso
    ao valor em base64 consegue decodificá-lo.
-3. **Uma ideia nova por exercício.** O enunciado tem sempre a mesma forma: 🎯 o que fazer, 📚 as palavras técnicas
-   (até 6, com analogia), ✅ como saber que deu certo e 💡 uma dica.
+3. **Uma ideia nova por exercício.** O enunciado mostra o que fazer, as palavras técnicas (até 6), como saber se
+   deu certo e uma dica.
 4. **O erro também ensina.** Cada erro do `kubectl` ou do cluster (ImagePullBackOff, Forbidden...) traz uma caixa em
-   português com o que houve, a analogia e onde mexer.
+   português com o que houve e onde mexer. Uma comparação pode ajudar a explicar o erro.
 5. **Ver acontecer.** O relógio do cluster anda, e o aluno vê o pod passar por Pending, ContainerCreating e Running, e
    cair em CrashLoopBackOff, com `-w` ou no desenho do cluster.
 6. **Aprender a investigar.** Um nível inteiro é de incidentes, com o roteiro `get` → `describe` → eventos → `logs` →
    `exec`.
-7. **Revisão espaçada.** Cartões tirados do glossário voltam em 1, 2, 4, 7 e 15 dias (sistema de Leitner). É o que
+7. **Revisão espaçada.** Cartões de aplicação dos termos do glossário voltam em 1, 2, 4, 7 e 15 dias (sistema de Leitner). É o que
    fixa o conteúdo.
 8. **Realismo onde importa.** Nomes de recursos, mensagens e formato das tabelas são iguais ao Kubernetes real. Tudo
    que o aluno aprende vale fora do site.
@@ -78,9 +78,8 @@ Regras pedagógicas, válidas para todo conteúdo:
 
 ## 4. Comparações com a vida real
 
-O cenário principal é um **condomínio**: é familiar, e os conceitos ligados (node, pod, scheduler) ficam na mesma
-cena. Cada linha vira uma entrada do glossário (`src/conteudo/glossario.js`) e aparece em quatro lugares: na aba 🏠,
-no balão dos termos técnicos, nas explicações de erro e nos cartões de revisão.
+O **condomínio** serve como apoio para apresentar alguns conceitos. As comparações aparecem no glossário, na aba 🏠
+e em explicações do terminal. Os cartões de revisão usam situações práticas do Kubernetes.
 
 | Conceito | Na vida real | Onde a analogia quebra |
 |---|---|---|
@@ -310,10 +309,8 @@ do curso, que é o que o teclado e o leitor de tela usam. "Reduzir movimento" pa
 - **Desbloqueio:** o próximo nível abre quando o atual chega a **70%**.
 - **Lacre por nível concluído (100%)** e **certificado final** quando o navio está carregado, com botão para o
   LinkedIn.
-- **🔍 Revisão do dia:** de 5 a 10 cartões do glossário, só com os termos já vistos. Há três formatos:
-  - qual conceito é esta analogia?
-  - qual analogia combina com este conceito?
-  - verdadeiro ou falso: onde a analogia quebra.
+- **🔍 Revisão do dia:** até 10 cartões sobre termos já vistos. Cada cartão propõe uma situação prática e explica
+  a resposta certa e a alternativa escolhida em caso de erro. O retorno dá acesso ao conteúdo correspondente na trilha.
 - **Deixado para depois:** conquistas, modo plantão (incidente aleatório com cronômetro) e easter eggs. Só entram se
   fizerem falta.
 

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { atividadePorDia, calendario, cartoesParaHoje, numerosDosDias } from '../src/jogo/hoje.js';
-import { montarSessao, responder, somarDias, termosDeHoje } from '../src/jogo/revisao.js';
+import { responder, somarDias, termosDeHoje } from '../src/jogo/revisao.js';
+import { montarSessao } from '../src/jogo/cartoes-revisao.js';
 import { GLOSSARIO } from '../src/conteudo/glossario.js';
 
 const termos = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
@@ -60,10 +61,10 @@ describe('o hoje do aluno', () => {
   it('o número da aba e do painel é o tamanho da sessão, antes, durante e depois de revisar', () => {
     const vistos = GLOSSARIO.filter((g) => g.nivel <= 2);
     const conferir = (estado, hoje) => expect(cartoesParaHoje({ termos: vistos, estado, hoje }))
-      .toBe(montarSessao({ termos: vistos, estado, hoje, todos: GLOSSARIO }).length);
+      .toBe(montarSessao({ termos: vistos, estado, hoje }).length);
     let estado = {};
     conferir(estado, HOJE);
-    const sessao = montarSessao({ termos: vistos, estado, hoje: HOJE, todos: GLOSSARIO });
+    const sessao = montarSessao({ termos: vistos, estado, hoje: HOJE });
     sessao.forEach((c, k) => {
       estado = responder(estado, c.id, k % 3 !== 0, HOJE);
       conferir(estado, HOJE);

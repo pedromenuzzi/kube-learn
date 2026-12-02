@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { textosDoArquivo } from '../scripts/textos.mjs';
 import * as EN from '../src/i18n/en/index.js';
+import cartoesEn from '../src/i18n/en/conteudo/cartoes-revisao.js';
 import ESQUEMA_EN from '../src/i18n/en/esquema.json';
 import { REGRAS, STATUS } from '../src/k8s/explicacoes.js';
 import { ESQUEMAS } from '../src/k8s/esquema.js';
@@ -41,6 +42,12 @@ function comparar(pt, en, onde, erros) {
 }
 
 describe('inglês', () => {
+  it('cartões da revisão: pergunta, opções e motivos em inglês', () => {
+    for (const [id, { pergunta, opcoes }] of Object.entries(cartoesEn)) {
+      for (const texto of [pergunta, ...opcoes.flat()]) expect(pareceportugues(texto), `${id}: ${texto}`).toBe(false);
+    }
+  });
+
   for (const arquivo of ARQUIVOS) {
     it(`${arquivo}: tudo traduzido, com a mesma estrutura`, () => {
       const pt = textosDoArquivo(arquivo);

@@ -1,41 +1,24 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { montarSessao, responder, termosVistos, termosDeHoje, somarDias, proximaRevisao, FORMATOS, cita } from '../src/jogo/revisao.js';
+import { responder, termosVistos, termosDeHoje, somarDias, proximaRevisao } from '../src/jogo/revisao.js';
 import { GLOSSARIO } from '../src/conteudo/glossario.js';
 import { NIVEIS } from '../src/conteudo/index.js';
 import { calcularJornada } from '../src/jogo/gamificacao.js';
-import { trocarConteudo } from '../src/conteudo/traducao.js';
+import { montarSessao } from '../src/jogo/cartoes-revisao.js';
+import PT from '../src/conteudo/cartoes-revisao.js';
+import CARTOES_EN from '../src/i18n/en/conteudo/cartoes-revisao.js';
 import * as EN from '../src/i18n/en/index.js';
 
 const termos = GLOSSARIO.filter((g) => g.nivel <= 1);
 
 describe('revisão do dia (Leitner)', () => {
-  it('o cartão de Registry usa comparações independentes nas alternativas', () => {
-    const vistos = termos.filter(({ id }) => id === 'registry' || id === 'api-server');
-    const opcoes = () => montarSessao({ termos: vistos, hoje: '2026-10-20', plano: [{ id: 'registry', formato: 'analogia' }] })[0].opcoes;
-    expect(opcoes()).toEqual(expect.arrayContaining([
-      { id: 'registry', texto: 'O depósito que guarda e distribui os pré-moldados.', certa: true },
-      { id: 'api-server', texto: 'Um balcão que recebe, confere e registra pedidos.', certa: false },
-    ]));
-    try {
-      trocarConteudo(EN);
-      expect(opcoes()).toEqual(expect.arrayContaining([
-        { id: 'registry', texto: 'A warehouse that stores and distributes prefab parts.', certa: true },
-        { id: 'api-server', texto: 'A service desk that receives, checks, and records requests.', certa: false },
-      ]));
-    } finally {
-      trocarConteudo(null);
-    }
-  });
-
   it('sessão nova: só cartões novos, no máximo 10, cada um com uma resposta certa', () => {
-    const s = montarSessao({ termos, hoje: '2026-10-20', todos: GLOSSARIO });
+    const s = montarSessao({ termos, hoje: '2026-10-20' });
     expect(s).toHaveLength(10);
     for (const c of s) {
       expect(c.opcoes.filter((o) => o.certa)).toHaveLength(1);
       expect(new Set(c.opcoes.map((o) => o.texto)).size).toBe(c.opcoes.length);
     }
-    expect(new Set(s.map((c) => c.formato)).size).toBeGreaterThan(1);
   });
 
   it('é estável no mesmo dia', () => {
@@ -63,81 +46,6 @@ describe('revisão do dia (Leitner)', () => {
 
   it('somarDias vira o ano', () => {
     expect(somarDias('2026-12-31', 1)).toBe('2027-01-01');
-  });
-
-  // Muitas sessões com o glossário inteiro: todo termo passa por vários formatos.
-  const dias = Array.from({ length: 40 }, (_, k) => somarDias('2026-10-01', k));
-  const sessoes = dias.map((hoje) => montarSessao({ termos: GLOSSARIO, hoje, max: GLOSSARIO.length }));
-  const cartoes = sessoes.flat();
-  const termo = Object.fromEntries(GLOSSARIO.map((g) => [g.id, g]));
-
-  it('os cinco formatos aparecem toda sessão, e as comparações ficam com 3 de cada 5 cartões', () => {
-    expect(new Set(montarSessao({ termos, hoje: '2026-10-20', todos: GLOSSARIO }).map((c) => c.formato))).toEqual(new Set(FORMATOS));
-    const conta = (fs) => cartoes.filter((c) => fs.includes(c.formato)).length / cartoes.length;
-    // 3 de cada 5 são comparações (um pouco mais quando definição e exemplo entregariam a resposta)
-    expect(conta(['termo', 'analogia', 'limite'])).toBeGreaterThanOrEqual(0.6);
-    expect(conta(['termo', 'analogia', 'limite'])).toBeLessThan(0.67);
-    expect(conta(['definicao'])).toBeGreaterThan(0.2);
-    expect(conta(['exemplo'])).toBeGreaterThan(0.1);
-  });
-
-  it('é estável no mesmo dia também com os formatos novos', () => {
-    expect(montarSessao({ termos: GLOSSARIO, hoje: dias[3], max: GLOSSARIO.length })).toEqual(sessoes[3]);
-    expect(sessoes[3]).not.toEqual(sessoes[4]);
-  });
-
-  /** Definição e exemplo: a resposta é o termo, o texto não a entrega, e nenhum distrator também estaria certo. */
-  function conferirDistratores(lista) {
-    const porId = Object.fromEntries(GLOSSARIO.map((g) => [g.id, g]));
-    const porNome = Object.fromEntries(GLOSSARIO.map((g) => [g.termo, g]));
-    for (const c of lista.filter((x) => x.formato === 'definicao' || x.formato === 'exemplo')) {
-      const g = porId[c.id];
-      const texto = c.formato === 'definicao' ? g.definicao : c.codigo;
-      expect(c.opcoes.find((o) => o.certa).texto).toBe(g.termo);
-      expect(cita(texto, g), `${c.id}: o texto entrega a resposta`).toBe(false);
-      const errados = c.opcoes.filter((o) => !o.certa).map((o) => porNome[o.texto]);
-      expect(errados).toHaveLength(3);
-      for (const o of errados) {
-        expect(o.id).not.toBe(g.id);
-        expect(cita(texto, o), `${c.id}: ${o.id} também estaria certo`).toBe(false);
-        expect(o.exemplo).not.toBe(g.exemplo);
-        expect(Math.abs(o.nivel - g.nivel), `${c.id}: ${o.id} é de um nível distante`).toBeLessThanOrEqual(1);
-      }
-    }
-  }
-
-  it('definição e exemplo: a resposta é o termo, sem distrator igual, citado no texto ou com o mesmo exemplo', () => {
-    conferirDistratores(cartoes);
-  });
-
-  it('em inglês também (os termos trocam de idioma e os cartões saem dos textos traduzidos)', () => {
-    trocarConteudo(EN);
-    try {
-      conferirDistratores(dias.flatMap((hoje) => montarSessao({ termos: GLOSSARIO, hoje, max: GLOSSARIO.length })));
-    } finally {
-      trocarConteudo(null);
-    }
-  });
-
-  it('o cartão de exemplo mostra o exemplo do próprio termo, e só sai para quem tem exemplo', () => {
-    const exemplos = cartoes.filter((c) => c.formato === 'exemplo');
-    for (const c of exemplos) expect(c.codigo).toBe(termo[c.id].exemplo);
-    expect(new Set(exemplos.map((c) => c.id)).size).toBeGreaterThanOrEqual(25);
-    expect(cartoes.filter((c) => c.formato !== 'exemplo').every((c) => c.codigo === undefined)).toBe(true);
-    // Sem exemplo, o termo cai em outro formato.
-    const semExemplo = GLOSSARIO.map((g, k) => (k % 2 ? { ...g, exemplo: undefined } : g));
-    for (const hoje of dias) {
-      for (const c of montarSessao({ termos: semExemplo, hoje, max: semExemplo.length })) {
-        if (c.formato === 'exemplo') expect(semExemplo.find((g) => g.id === c.id).exemplo).toBeTruthy();
-      }
-    }
-  });
-
-  it('em todo formato, a alternativa certa é uma só e as alternativas não se repetem', () => {
-    for (const c of cartoes) {
-      expect(c.opcoes.filter((o) => o.certa)).toHaveLength(1);
-      expect(new Set(c.opcoes.map((o) => o.texto)).size).toBe(c.opcoes.length);
-    }
   });
 });
 
@@ -180,31 +88,9 @@ describe('a revisão só cobra o que a trilha já ensinou', () => {
     const j = perfil(['n6-licao-probes'], [0, 1, 2, 3, 4, 5]);
     const n6 = vistos(j).filter((id) => GLOSSARIO.find((g) => g.id === id).nivel === 6);
     expect(n6.sort()).toEqual(['liveness', 'readiness', 'startup']);
-    const cartoes = montarSessao({ termos: termosVistos(GLOSSARIO, j), estado: Object.fromEntries(GLOSSARIO.filter((g) => g.nivel < 6).map((g) => [g.id, { caixa: 5, proxima: '2026-12-01' }])), hoje: '2026-10-26', todos: GLOSSARIO });
+    const cartoes = montarSessao({ termos: termosVistos(GLOSSARIO, j), estado: Object.fromEntries(GLOSSARIO.filter((g) => g.nivel < 6).map((g) => [g.id, { caixa: 5, proxima: '2026-12-01' }])), hoje: '2026-10-26' });
     expect(cartoes.map((c) => c.id).sort()).toEqual(['liveness', 'readiness', 'startup']);
   });
-
-  // Uma alternativa errada nunca é de um nível que o aluno ainda não abriu: em cada ponto da trilha (os níveis antes
-  // completos e a 1ª missão do seguinte), todas as alternativas e o limite do verdadeiro ou falso vêm de níveis abertos.
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  for (const n of NIVEIS.filter((x) => x.numero > 0)) {
-    it(`nenhum distrator de um nível bloqueado (nível ${n.numero - 1} completo, 1ª missão do ${n.numero})`, () => {
-      const j = perfil([n.itens[0].id], NIVEIS.filter((x) => x.numero < n.numero - 1).map((x) => x.numero));
-      const abertos = new Set(j.niveis.filter((x) => x.desbloqueado).map((x) => x.numero));
-      const nivelDe = Object.fromEntries(GLOSSARIO.map((g) => [g.id, g.nivel]));
-      const termos = termosVistos(GLOSSARIO, j);
-      for (const hoje of ['2026-10-20', '2026-10-21', '2026-10-22']) {
-        for (const c of montarSessao({ termos, hoje, todos: GLOSSARIO, max: termos.length })) {
-          expect(abertos.has(nivelDe[c.id]), `${c.id} é de um nível bloqueado`).toBe(true);
-          for (const o of c.opcoes.filter((x) => x.id in nivelDe)) expect(abertos.has(nivelDe[o.id]), `${c.id}: ${o.id}`).toBe(true);
-          if (c.formato === 'limite') {
-            const dono = GLOSSARIO.find((g) => c.pergunta.includes(`<q>${esc(g.limite)}</q>`));
-            expect(abertos.has(dono.nivel), `${c.id}: o limite de ${dono.id}`).toBe(true);
-          }
-        }
-      }
-    });
-  }
 });
 
 describe('a revisão de hoje', () => {
@@ -212,51 +98,59 @@ describe('a revisão de hoje', () => {
   const nivel01 = GLOSSARIO.filter((g) => g.nivel <= 1);
 
   it('depois de responder os 10 cartões, reabrir não traz nada: nem termo novo, nem um vencido de outro dia', () => {
-    const sessao = montarSessao({ termos: nivel01, hoje: HOJE, todos: GLOSSARIO });
+    const sessao = montarSessao({ termos: nivel01, hoje: HOJE });
     expect(sessao).toHaveLength(10);
     let estado = {};
     for (const c of sessao) estado = responder(estado, c.id, true, HOJE);
-    expect(montarSessao({ termos: nivel01, estado, hoje: HOJE, todos: GLOSSARIO })).toEqual([]);
+    expect(montarSessao({ termos: nivel01, estado, hoje: HOJE })).toEqual([]);
     expect(termosDeHoje({ termos: nivel01, estado, hoje: HOJE })).toEqual([]);
     // um cartão de outro dia que vence hoje espera até amanhã: os 10 são a revisão do dia inteira
     const fora = nivel01.find((g) => !estado[g.id]);
     estado = { ...estado, [fora.id]: { caixa: 2, proxima: HOJE } };
-    expect(montarSessao({ termos: nivel01, estado, hoje: HOJE, todos: GLOSSARIO })).toEqual([]);
+    expect(montarSessao({ termos: nivel01, estado, hoje: HOJE })).toEqual([]);
     // amanhã, a revisão volta, com 10 cartões
-    expect(montarSessao({ termos: nivel01, estado, hoje: somarDias(HOJE, 1), todos: GLOSSARIO }).length).toBe(10);
+    expect(montarSessao({ termos: nivel01, estado, hoje: somarDias(HOJE, 1) }).length).toBe(10);
   });
 
   it('o cartão de um termo ainda não apresentado fica parado: não vem, não conta na próxima data e volta com a mesma caixa', () => {
     const estado = { tag: { caixa: 3, proxima: '2026-10-18' }, imagem: { caixa: 2, proxima: '2026-10-25' } };
     const termos = GLOSSARIO.filter((g) => g.id === 'imagem' || g.id === 'conteiner');
-    expect(montarSessao({ termos, estado, hoje: HOJE, todos: GLOSSARIO }).map((c) => c.id)).toEqual(['conteiner']);
+    expect(montarSessao({ termos, estado, hoje: HOJE }).map((c) => c.id)).toEqual(['conteiner']);
     expect(proximaRevisao(estado, termos)).toBe('2026-10-25');
     const comTag = [...termos, GLOSSARIO.find((g) => g.id === 'tag')];
     expect(termosDeHoje({ termos: comTag, estado, hoje: HOJE }).map((g) => g.id)).toEqual(['tag', 'conteiner']);
   });
 
-  it('o plano refaz os mesmos cartões em inglês (mesmos termos, na mesma ordem e no mesmo formato)', () => {
-    const pt = montarSessao({ termos: nivel01, hoje: HOJE, todos: GLOSSARIO });
-    const plano = pt.map(({ id, formato }) => ({ id, formato }));
-    expect(montarSessao({ termos: nivel01, hoje: HOJE, todos: GLOSSARIO, plano })).toEqual(pt);
-    trocarConteudo(EN);
-    try {
-      const en = montarSessao({ termos: nivel01, hoje: HOJE, todos: GLOSSARIO, plano });
-      expect(en.map((c) => c.id)).toEqual(pt.map((c) => c.id));
-      for (const [k, c] of en.entries()) {
-        expect(c.formato === pt[k].formato || c.formato === 'termo', c.id).toBe(true);
-        expect(c.opcoes.filter((o) => o.certa)).toHaveLength(1);
+  it('trocar de idioma conserva os cartões, a ordem das alternativas e a opção certa', () => {
+    const pt = montarSessao({ termos: nivel01, hoje: HOJE });
+    const plano = pt.map(({ id }) => id);
+    expect(montarSessao({ termos: nivel01, hoje: HOJE, plano })).toEqual(pt);
+    const ordem = (cartoes) => cartoes.map(({ id, opcoes }) => [id, opcoes.map((o) => [o.id, o.certa])]);
+    const en = montarSessao({ termos: nivel01, hoje: HOJE, plano, baralho: CARTOES_EN });
+    expect(ordem(en)).toEqual(ordem(pt));
+    for (const c of en) {
+      expect(c.pergunta).toBe(CARTOES_EN[c.id].pergunta);
+      for (const o of c.opcoes) {
+        expect([o.texto, o.motivo]).toEqual(CARTOES_EN[c.id].opcoes[Number(o.id)]);
       }
-      for (const c of en) expect(c.explicacao.definicao).toBe(EN.glossario[c.id].definicao);
-    } finally {
-      trocarConteudo(null);
     }
   });
 
-  it('toda alternativa leva um id (o termo, ou verdadeiro e falso), único no cartão', () => {
-    for (const c of montarSessao({ termos: GLOSSARIO, hoje: HOJE, max: GLOSSARIO.length })) {
-      expect(c.opcoes.every((o) => o.id)).toBe(true);
-      expect(new Set(c.opcoes.map((o) => o.id)).size).toBe(c.opcoes.length);
+});
+
+describe('conteúdo dos cartões', () => {
+  it.each([['português', PT], ['inglês', CARTOES_EN]])('cobre os termos do glossário em %s', (_idioma, baralho) => {
+    expect(Object.keys(baralho).sort()).toEqual(GLOSSARIO.map((g) => g.id).sort());
+    for (const [id, { pergunta, opcoes }] of Object.entries(baralho)) {
+      expect(pergunta.trim(), id).toMatch(/\?$/);
+      expect(opcoes, id).toHaveLength(3);
+      expect(new Set(opcoes.map(([texto]) => texto)).size, id).toBe(3);
+      expect(new Set(opcoes.map(([, motivo]) => motivo)).size, id).toBe(3);
+      for (const [texto, motivo] of opcoes) {
+        expect(texto.trim(), id).toBeTruthy();
+        expect(motivo.trim(), id).not.toBe(texto.trim());
+        expect(motivo.trim(), id).toMatch(/[.!?]$/);
+      }
     }
   });
 });
