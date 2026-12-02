@@ -46,7 +46,7 @@ export function testarTrilha(arquivo) {
     if (parte === 1) testarCampos();
     for (const item of minhas(ITENS.filter((i) => i.tipo === 'licao' && i.inicial))) {
       it(`${item.id}: o exemplo da lição aplica sem erro`, () => {
-        const r = rodarTestes(item, { arquivos: item.inicial }, { todos: true });
+        const r = rodarTestes(item, aluno(item, { resolvido: true }, { historico: ['kubectl apply -f .'] }), { todos: true });
         expect(r.every((t) => t.ok)).toBe(true);
       });
     }

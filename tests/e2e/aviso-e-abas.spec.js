@@ -20,7 +20,7 @@ test('fechar o aviso pelo teclado devolve o foco ao botão que o pediu', async (
   // Pelo atalho, o aviso é do Entregar (e não do +30s, o último botão clicado).
   await page.getByRole('button', { name: '+30s' }).click();
   await page.keyboard.press('Control+Shift+Enter');
-  await expect(page.locator('.ex-aviso')).not.toContainText(/30|Rodando/);
+  await expect(page.locator('.ex-aviso')).toContainText('Clique em Aplicar para criar o Pod');
   await fechar.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-acao=entregar]')).toBeFocused();

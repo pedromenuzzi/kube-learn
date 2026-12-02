@@ -5,7 +5,7 @@
 //   { erro: 'texto' }                                  algum comando falhou com esse texto
 //   { objeto: 'deployment/loja', ns, campo: 'spec.replicas', igual | contem | regex | existe | maiorQue }
 //                                                      (maiorQue: uma quantidade, como '300Mi' ou '500m')
-//   { pods: 'app=loja', ns, quantidade, prontos, fase, imagem, node, reinicios: { max } }
+//   { pods: 'app=loja', ns, nome, quantidade, prontos, fase, imagem, node, reinicios: { max } }
 //   { status: 'pod/x' | 'app=x', motivo: 'CrashLoopBackOff' }   motivo atual (ou o último término)
 //   { endpoints: 'svc/loja', quantidade }              quantos pods prontos atrás do Service
 //   { requisicao: { url, de: 'pod/x' | 'fora', host, status: 200 | 'recusada' | 'timeout' | 'dns', corpo: 'regex' } }
@@ -77,9 +77,9 @@ function separar(alvo, padrao = 'pod') {
   return { recurso: acharRecurso(tipo), nome };
 }
 
-const podsDo = (c, seletor, ns = 'default') => {
+const podsDo = (c, seletor, ns = 'default', nome) => {
   const casa = seletorDeLabels(seletor);
-  return c.listar('Pod', ns).filter((p) => !p.metadata.deletionTimestamp && casa(p.metadata.labels));
+  return c.listar('Pod', ns).filter((p) => !p.metadata.deletionTimestamp && (!nome || p.metadata.name === nome) && casa(p.metadata.labels));
 };
 
 function comparar(valor, regra, rotulo) {
@@ -153,7 +153,7 @@ const REGRAS = {
     return comparar(ler(obj, r.campo), r, `${r.objeto}: ${r.campo}`);
   },
   pods(r, ctx) {
-    const lista = podsDo(ctx.cluster, r.pods, r.ns);
+    const lista = podsDo(ctx.cluster, r.pods, r.ns, r.nome);
     const prontos = lista.filter(estaPronto);
     const partes = [];
     let ok = true;

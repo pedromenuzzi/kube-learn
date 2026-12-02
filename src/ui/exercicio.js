@@ -18,6 +18,7 @@ import { criarEditor } from './editor.js';
 import { htmlCluster, htmlRecursos, htmlEventos, htmlLegendaMapa } from './paineis.js';
 import { ativarAbas, htmlAbas, escapar, minutosESegundos } from './util.js';
 import { montarJanelas } from './janelas.js';
+import { focarMostrando } from './leitura.js';
 import { icone } from './icones.js';
 import { compartilharResultado, htmlCompartilhar, tempoEEntregas, textoDoPlantao } from './compartilhar.js';
 import { medalha, faltaParaSeguinte, nomeDaMedalha } from '../jogo/medalhas.js';
@@ -186,6 +187,9 @@ export function montarExercicio(raiz, item) {
       + (refazer ? `<button type="button" class="link-botao" data-acao="refazer">${icone('reiniciar')} ${t('Tentar de novo')}</button>` : '')
       + (compartilhar ? htmlCompartilhar(compartilhar) : '')
       + `</div><button type="button" class="aviso-fechar" data-acao="fechar-aviso" aria-label="${t('Fechar o aviso')}">${icone('fechar')}</button>`;
+    if (proximo && item.tipo === 'licao' && matchMedia('(max-width: 60rem)').matches) {
+      focarMostrando(aviso.querySelector('a'), aviso);
+    }
     if (!proximo && !ajuda && !compartilhar) tempoDoAviso = setTimeout(fecharAviso, tipo === 'info' ? 4000 : 8000);
   };
 
@@ -475,8 +479,9 @@ export function montarExercicio(raiz, item) {
   /** O aviso da vitória: o XP é o do item (a lição também vale); resolvida de novo não ganha XP nem contêiner. */
   const textoDaVitoria = (festa) => {
     if (!festa) return t('Resolvida de novo: bom treino!');
-    return item.tipo === 'licao' ? t('Lição concluída! +{xp} XP. Mais um contêiner embarcado no seu navio.', { xp })
+    const texto = item.tipo === 'licao' ? t('Lição concluída! +{xp} XP. Mais um contêiner embarcado no seu navio.', { xp })
       : t('Missão cumprida! +{xp} XP. Mais um contêiner embarcado no seu navio.', { xp });
+    return item.explicacao ? `${item.explicacao} ${texto}` : texto;
   };
 
   /**
@@ -518,7 +523,8 @@ export function montarExercicio(raiz, item) {
           falhas += 1;
           const melhorou = acertosAntes !== null && ok > acertosAntes ? ` (${t('antes eram {n}: quase lá!', { n: acertosAntes })})` : '';
           acertosAntes = ok;
-          avisar(`${resumoDosTestes(ok, total)}${melhorou}. ${t('Veja o que faltou na aba Testes.')}`, { tipo: 'falha', ajuda: degrauDeAjuda() });
+          const orientacao = item.dicaErro ?? t('Veja o que faltou na aba Testes.');
+          avisar(`${resumoDosTestes(ok, total)}${melhorou}. ${orientacao}`, { tipo: 'falha', ajuda: degrauDeAjuda() });
         }
       } else if (ok === total && doAplicar && item.tipo === 'licao') {
         avisar(t('Aplicado! Agora siga os passos da missão.'), { tipo: 'ok' });

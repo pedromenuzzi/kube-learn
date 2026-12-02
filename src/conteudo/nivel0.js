@@ -41,21 +41,20 @@ export const NIVEL0 = [
     vidaReal: 'Você entrega a planta do apartamento na portaria do condomínio e, segundos depois, o morador já está lá dentro: você não assentou um tijolo.',
     limite: 'Um apartamento de verdade leva meses de obra e fica de pé sozinho. O pod fica pronto em segundos, mas um pod solto, se sumir, não volta: quem refaz é o Deployment, no nível 2.',
     conteudo: `
-      <p>Antes da teoria, um gostinho. No editor está a <b>planta</b> (um arquivo YAML) de um <b>pod</b>: o "apartamento"
-         onde mora um contêiner com o servidor web nginx. O que vem depois do <code>#</code> é comentário.</p>
+      <p>Você vai iniciar um servidor nginx. O YAML no editor já descreve o <b>Pod</b> que vai executar o contêiner.</p>
       <ol>
-        <li>Clique em <b>▶ Aplicar</b> (ou <b>Ctrl+Enter</b>): a planta vai para o cluster.</li>
-        <li>No terminal, digite <code>kubectl get pods</code> e Enter. O STATUS começa em <code>ContainerCreating</code>.</li>
-        <li>Espere uns segundos e rode de novo (a seta <b>↑</b> repete o comando): agora está <code>Running</code>.</li>
-        <li>Para concluir, clique em <b>⬆ Entregar</b>.</li>
+        <li>Toque em <b>Aplicar</b> para enviar o YAML ao cluster.</li>
+        <li>No <b>Terminal</b>, digite <code>kubectl get pods</code> e pressione Enter.</li>
+        <li>Se aparecer <code>ContainerCreating</code>, toque em <b>+30s</b> na barra de ações e consulte de novo.</li>
+        <li>Quando <code>primeiro-pod</code> mostrar <code>1/1</code> em READY e <code>Running</code> em STATUS, toque em <b>Entregar</b>.</li>
       </ol>
-      <p><b>O que aconteceu:</b> você não mandou ligar nada, só descreveu o que queria; o Kubernetes escolheu uma máquina,
-         baixou a imagem <code>nginx:1.27</code> e ligou o contêiner sozinho.</p>
-      <p>Pronto: você já usou Kubernetes. As próximas lições explicam cada peça, começando pelo contêiner.</p>`,
+      <p>O YAML descreve o que deve rodar. O Kubernetes escolhe um node, baixa a imagem e inicia o contêiner.</p>`,
+    dicaErro: 'Clique em Aplicar para criar o Pod. Se ele ainda estiver iniciando, use +30s e confira kubectl get pods de novo.',
+    explicacao: 'Seu primeiro Pod está pronto. O Kubernetes iniciou o contêiner no node escolhido.',
     inicial: {
       'primeiro-pod.yaml': yaml`
         apiVersion: v1
-        kind: Pod                 # um pod: o "apartamento" do contêiner
+        kind: Pod                 # o recurso que vai executar o contêiner
         metadata:
           name: primeiro-pod      # o nome que aparece no kubectl get pods
         spec:
@@ -64,6 +63,15 @@ export const NIVEL0 = [
             image: nginx:1.27     # a imagem: o servidor web nginx, versão 1.27
       `,
     },
+    testes: [
+      { descricao: 'kubectl apply -f .', regras: [{ semErros: true }] },
+      {
+        descricao: 'O Pod está pronto no cluster do terminal',
+        oculto: true,
+        noClusterDoAluno: true,
+        regras: [{ pods: '', nome: 'primeiro-pod', prontos: 1, msg: 'O Pod primeiro-pod está pronto (1/1 Running)' }],
+      },
+    ],
   }),
 
   licao({

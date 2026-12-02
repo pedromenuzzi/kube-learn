@@ -13,7 +13,7 @@ const digitar = async (page, linha) => {
 };
 
 for (const ingles of [false, true]) {
-  test(`a primeira lição: o Aplicar mantém os passos e o Entregar diz +5 XP, uma vez só${ingles ? ' (em inglês)' : ''}`, async ({ page }) => {
+  test(`a primeira lição: só conclui com o Pod pronto e dá +5 XP uma vez${ingles ? ' (em inglês)' : ''}`, async ({ page }) => {
     if (ingles) {
       await page.goto('#/');
       await page.locator('[data-idioma=en]').click();
@@ -22,13 +22,21 @@ for (const ingles of [false, true]) {
     await page.goto('#/ex/n0-primeiro-pod');
     await expect(page.locator('[data-acao=aplicar]')).toContainText(ingles ? 'Apply' : 'Aplicar');
     await expect(page.locator('.ex-topo')).toContainText('5 XP');
+    await page.locator('[data-acao=entregar]').click();
+    await expect(page.locator('.ex-aviso')).toContainText(ingles ? 'Select Apply to create the Pod' : 'Clique em Aplicar para criar o Pod');
+    await expect(page.locator('.placar-item.xp')).toHaveText(/^\s*0\s*XP/);
+    await page.locator('#lado-aba-missao').click();
     await page.locator('[data-acao=aplicar]').click();
     await expect(page.locator('.term-saida')).toContainText('pod/primeiro-pod created');
     await expect(page.locator('.ex-aviso')).toContainText(ingles ? 'Now follow the mission’s steps' : 'Agora siga os passos da missão');
     await expect(page.locator('#lado-missao')).toBeVisible();
     await expect(page.locator('#lado-missao')).toContainText('kubectl get pods');
 
+    await page.getByRole('button', { name: '+30s' }).click();
+    await digitar(page, 'kubectl get pods');
+    await expect(page.locator('.term-saida')).toContainText(/primeiro-pod\s+1\/1\s+Running/);
     await page.locator('[data-acao=entregar]').click();
+    await expect(page.locator('.ex-aviso')).toContainText(ingles ? 'Your first Pod is ready.' : 'Seu primeiro Pod está pronto.');
     await expect(page.locator('.ex-aviso')).toContainText('+5 XP');
     await expect(page.locator('.placar-item.xp')).toHaveText(/^\s*5\s*XP/);
     await page.locator('[data-acao=entregar]').click();
@@ -39,11 +47,21 @@ for (const ingles of [false, true]) {
 }
 
 test.describe('no celular', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-  test('depois do Aplicar, a saída do terminal está à vista', async ({ page }) => {
-    await page.goto('#/ex/n0-primeiro-pod');
+  test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  test('da home ao primeiro Pod: a saída do Aplicar está à vista e a entrega leva à próxima lição', async ({ page }) => {
+    await page.goto('#/');
+    await page.locator('main a[href="#/ex/n0-primeiro-pod"]').first().click();
     await page.locator('[data-acao=aplicar]').click();
     await expect(page.locator('.term-saida pre', { hasText: 'pod/primeiro-pod created' })).toBeInViewport();
+    await page.getByRole('button', { name: '+30s' }).click();
+    await digitar(page, 'kubectl get pods');
+    await expect(page.locator('.term-saida')).toContainText(/primeiro-pod\s+1\/1\s+Running/);
+    await page.locator('[data-acao=entregar]').click();
+    const proxima = page.locator('.ex-aviso').getByRole('link', { name: /Próxima:.*Funciona na minha máquina/ });
+    await expect(proxima).toBeFocused();
+    await expect.poll(() => proxima.evaluate((a) => a.getBoundingClientRect().bottom <= document.querySelector('.nav').getBoundingClientRect().top)).toBe(true);
+    await proxima.click();
+    await expect(page.getByRole('heading', { name: /Funciona na minha máquina/ })).toBeVisible();
   });
 });
 

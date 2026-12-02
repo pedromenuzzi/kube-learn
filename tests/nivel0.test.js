@@ -6,12 +6,29 @@ import { montarCluster } from '../src/conteudo/clusters.js';
 import { PUBLICADO } from '../src/conteudo/nivel0.js';
 import { kubectl } from '../src/k8s/kubectl/index.js';
 import { calcularJornada, conquistasMigradas, LIMITE_DESBLOQUEIO } from '../src/jogo/gamificacao.js';
+import { rodarTestes } from '../src/verificacoes.js';
 
 const nivel0 = NIVEIS.find((n) => n.numero === 0).itens;
 const item = (id) => nivel0.find((i) => i.id === id);
 const comCluster = (i) => i.tipo === 'problema' || !!i.inicial;
 
 describe('nível 0', () => {
+  it('entregar o primeiro Pod exige que ele esteja pronto no cluster do aluno', () => {
+    const licao = item('n0-primeiro-pod');
+    const arquivos = licao.inicial;
+    const clusterDoAluno = montarCluster(licao.cluster);
+    const passou = () => rodarTestes(licao, { arquivos, clusterDoAluno }, { todos: true }).every((teste) => teste.ok);
+
+    expect(passou()).toBe(false);
+    expect(kubectl(clusterDoAluno, 'kubectl run outro-pod --image=nginx:1.27').codigo).toBe(0);
+    clusterDoAluno.avancar('30s');
+    expect(passou()).toBe(false);
+    expect(kubectl(clusterDoAluno, 'kubectl apply -f .', { arquivos }).codigo).toBe(0);
+    expect(passou()).toBe(false);
+    clusterDoAluno.avancar('30s');
+    expect(passou()).toBe(true);
+  });
+
   it('nunca passa de 6 itens seguidos sem cluster', () => {
     let seguidos = 0;
     let maior = 0;

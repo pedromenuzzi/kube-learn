@@ -1,12 +1,20 @@
 {
   "n0-primeiro-pod": {
     "titulo": "Your first pod, in one minute",
-    "enunciado": "\n      <p>Before the theory, a little taste. In the editor is the <b>blueprint</b> (a YAML file) of a <b>pod</b>: the “apartment”\n         where a container with the nginx web server lives. Whatever comes after <code>#</code> is a comment.</p>\n      <ol>\n        <li>Click <b>▶ Apply</b> (or <b>Ctrl+Enter</b>): the blueprint goes to the cluster.</li>\n        <li>In the terminal, type <code>kubectl get pods</code> and press Enter. The STATUS starts as <code>ContainerCreating</code>.</li>\n        <li>Wait a few seconds and run it again (the <b>↑</b> arrow repeats the command): now it’s <code>Running</code>.</li>\n        <li>To finish, click <b>⬆ Submit</b>.</li>\n      </ol>\n      <p><b>What just happened:</b> you didn’t tell anything to start, you only described what you wanted; Kubernetes picked a machine,\n         downloaded the <code>nginx:1.27</code> image and started the container on its own.</p>\n      <p>That’s it: you’ve already used Kubernetes. The next lessons explain each piece, starting with the container.</p>",
+    "enunciado": "\n      <p>You’ll start an nginx server. The YAML in the editor describes the <b>Pod</b> that will run the container.</p>\n      <ol>\n        <li>Select <b>Apply</b> to send the YAML to the cluster.</li>\n        <li>In the <b>Terminal</b>, type <code>kubectl get pods</code> and press Enter.</li>\n        <li>If you see <code>ContainerCreating</code>, select <b>+30s</b> in the toolbar and check again.</li>\n        <li>When <code>primeiro-pod</code> shows <code>1/1</code> in READY and <code>Running</code> in STATUS, select <b>Submit</b>.</li>\n      </ol>\n      <p>The YAML describes what should run. Kubernetes chooses a node, pulls the image, and starts the container.</p>",
+    "dicaErro": "Select Apply to create the Pod. If it’s still starting, use +30s and run kubectl get pods again.",
+    "explicacao": "Your first Pod is ready. Kubernetes started the container on the selected node.",
     "vidaReal": "You hand the apartment’s blueprint to the condo’s doorman and, seconds later, the resident is already inside: you didn’t lay a single brick.",
     "limite": "A real apartment takes months of construction and stays standing on its own. A pod is ready in seconds, but a standalone pod that disappears doesn’t come back: the Deployment is what rebuilds it, in level 2.",
     "testes": [
       {
         "descricao": "kubectl apply -f ."
+      },
+      {
+        "descricao": "The Pod is ready in the terminal’s cluster",
+        "msgs": {
+          "0": "The primeiro-pod Pod is ready (1/1 Running)"
+        }
       }
     ]
   },
