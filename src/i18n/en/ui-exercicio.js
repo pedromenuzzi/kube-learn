@@ -5,6 +5,10 @@ export default {
   'O simulador tropeçou': 'The simulator tripped',
   'Isso é um defeito nosso, não seu. Se puder, conte pelo botão <b>Feedback</b>: ele já leva os últimos comandos.': 'That’s our bug, not yours. If you can, tell us with the <b>Feedback</b> button: it already includes your last commands.',
   'Seu cluster continua como você deixou (Resetar cluster recomeça).': 'Your cluster is just as you left it (Reset cluster starts over).',
+  'Seus arquivos salvos estão no editor.': 'Your saved files are in the editor.',
+  'O cluster voltou ao estado inicial.': 'The cluster is back to its starting state.',
+  'Use Aplicar para enviar os manifestos do editor novamente.': 'Use Apply to send the manifests from the editor again.',
+  'Refaça no terminal os comandos da missão que precisar.': 'Run any exercise commands you still need in the terminal.',
   'Cluster pronto. Digite help para ajuda.': 'Cluster ready. Type help for help.',
   'Nesta missão, use o terminal.': 'In this mission, use the terminal.',
 

@@ -74,6 +74,7 @@ test('ir ao Glossário e voltar: o cluster, o histórico e o Entregar continuam'
   await expect(page.locator('h1')).toBeVisible();
   await page.goBack();
   await expect(page.locator('.term-saida')).toContainText('Seu cluster continua como você deixou');
+  await expect(page.locator('.ex-retomada')).toHaveCount(0);
   await digitar(page, 'kubectl get deploy loja');
   await expect(page.locator('.term-saida')).toContainText(/loja\s+5\/5/);
   await terminal(page).press('ArrowUp');
@@ -81,6 +82,70 @@ test('ir ao Glossário e voltar: o cluster, o histórico e o Entregar continuam'
   await expect(terminal(page)).toHaveValue('kubectl scale deployment loja --replicas=5');
   await page.getByRole('button', { name: 'Entregar' }).click();
   await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
+});
+
+test('recarregar mantém o YAML e explica como recriar os recursos do cluster', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('#/ex/n2-seletor-torto');
+  const editor = page.locator('.cm-content');
+  const yaml = (await editor.innerText()).replace('app: lojinha', 'app: loja');
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText(yaml);
+  await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
+  await expect(page.locator('.term-saida')).toContainText('deployment.apps/loja created');
+  await page.reload();
+  const retomada = page.locator('.ex-retomada');
+  await expect(retomada).toContainText('Seus arquivos salvos estão no editor.');
+  await expect(retomada).toContainText('Use Aplicar');
+  await expect(editor).not.toContainText('lojinha');
+  await digitar(page, 'kubectl get deployments');
+  await expect(page.locator('.term-saida')).toContainText('No resources found');
+  await expect(retomada).toBeVisible();
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(retomada).toContainText('Your saved files are in the editor.');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(page.locator('.term-saida')).toContainText('deployment.apps/loja created');
+  await expect(retomada).toHaveCount(0);
+});
+
+test('a resposta permanece ao consultar a trilha, e recarregar explica que o terminal recomeçou', async ({ page }) => {
+  await page.goto('#/ex/n1-quantos-nodes');
+  await expect(page.locator('.ex-retomada')).toHaveCount(0);
+  await digitar(page, 'kubectl get nodes');
+  await page.locator('#resposta-aluno').fill('2');
+  await page.goto('#/glossario');
+  await expect(page.getByRole('heading', { name: 'Glossário', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#resposta-aluno')).toHaveValue('2');
+  await page.reload();
+  const retomada = page.locator('.ex-retomada');
+  await expect(retomada).toContainText('Refaça no terminal');
+  await digitar(page, 'kubectl get nodes');
+  await expect(retomada).toHaveCount(0);
+});
+
+test('uma verificação atrasada do Aplicar não mexe na tela após sair da missão', async ({ page }) => {
+  await page.goto('#/ex/n0-primeiro-pod');
+  await expect(page.locator('.term-entrada')).toBeVisible();
+  await page.evaluate(() => {
+    const agendar = window.setTimeout;
+    window.setTimeout = (fn, espera, ...args) => {
+      if (espera !== 30) return agendar(fn, espera, ...args);
+      window.finalizarVerificacao = () => fn(...args);
+      return 0;
+    };
+    try {
+      document.querySelector('[data-acao=aplicar]').click();
+    } finally {
+      window.setTimeout = agendar;
+    }
+  });
+  await page.goto('#/glossario');
+  const titulo = page.getByRole('heading', { name: 'Glossário', exact: true });
+  await expect(titulo).toBeVisible();
+  await page.evaluate(() => window.finalizarVerificacao());
+  await expect(titulo).toBeVisible();
 });
 
 test('Oficina: trocar o idioma no meio não zera o cronômetro (sem recorde falso)', async ({ page }) => {

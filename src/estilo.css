@@ -691,6 +691,9 @@ blockquote.relato footer::before { content: '— '; }
 .ex-acoes button:not(.botao, .botao-forte):hover:not(:disabled) { background: var(--superficie-2); border-color: var(--borda); color: var(--texto); }
 .relogio { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--superficie-2); border: 1px solid var(--borda); color: var(--suave); font-family: var(--mono); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 .relogio:empty { display: none; }
+.ex-retomada { display: flex; align-items: flex-start; gap: 0.55rem; margin: 0; padding: 0.55rem 0.75rem; border-left: 3px solid var(--destaque); border-radius: var(--raio-p); background: var(--superficie); }
+.ex-retomada .icone { margin-top: 0.22rem; color: var(--destaque); }
+.ex-retomada b { color: var(--texto); }
 @media (max-width: 40rem) {
   .ex-acoes .botao, .ex-acoes .botao-forte { flex: 1 1 40%; } /* os dois principais numa linha; as ferramentas e o relógio na outra */
   .ex-acoes .separador { display: none; }

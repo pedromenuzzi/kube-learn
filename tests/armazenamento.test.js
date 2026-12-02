@@ -1,6 +1,6 @@
 // O que o site guarda: o ler() que aguenta dado torto, a forma de cada chave e o restaurar do "Baixar meus dados".
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CHAVES, FORMAS, ler, gravar, apagarTudo, exportarTudo, conferirDados, restaurar, registrarResultado } from '../src/armazenamento.js';
+import { atividadeNaAba, CHAVES, FORMAS, ler, gravar, apagarTudo, exportarTudo, conferirDados, restaurar, registrarResultado } from '../src/armazenamento.js';
 import { normalizar } from '../src/ui/janelas.js';
 import { arquivosIniciais } from '../src/ui/exercicio.js';
 
@@ -111,9 +111,11 @@ describe('restaurar', () => {
 
   it('ida e volta: exportarTudo → apagarTudo → restaurar → igual', () => {
     for (const [k, v] of Object.entries(PERFIL)) gravar(k, v);
+    expect(atividadeNaAba('n0-primeiro-pod', true)).toBe(true);
     const copia = JSON.parse(JSON.stringify(exportarTudo())); // como o arquivo baixado
     apagarTudo();
     expect(exportarTudo()).toEqual({});
+    expect(atividadeNaAba('n0-primeiro-pod')).toBe(false);
     expect(restaurar(copia)).toBeNull();
     expect(exportarTudo()).toEqual(PERFIL);
   });

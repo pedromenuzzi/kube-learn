@@ -8,7 +8,7 @@ import { explicar as explicarCampo } from '../k8s/esquema.js';
 import { todosOsRecursos, acharRecurso } from '../k8s/recursos.js';
 import { palavras } from '../k8s/kubectl/argv.js';
 import { rodarTestes } from '../verificacoes.js';
-import { ler, gravar, CHAVES, registrarDia } from '../armazenamento.js';
+import { atividadeNaAba, ler, gravar, CHAVES, registrarDia } from '../armazenamento.js';
 import { registrarComFesta } from './festa.js';
 import { abrirFeedback } from './feedback.js';
 import { t } from '../i18n.js';
@@ -67,13 +67,18 @@ export function montarExercicio(raiz, item) {
   const temArquivos = !item.terminal || !!item.comArquivos || Object.keys(item.inicial ?? {}).length > 0;
   const pedeResposta = item.testes?.some((t) => t.regras.some((r) => 'resposta' in r));
   const chaveArquivos = CHAVES.arquivos + item.id;
+  const salvos = ler(chaveArquivos);
+  const progresso = ler(CHAVES.progresso, {})[item.id];
+  const jaUsouTerminal = atividadeNaAba(item.id);
   const estado = {
-    arquivos: { ...arquivosIniciais(item, ler(chaveArquivos)) },
+    arquivos: { ...arquivosIniciais(item, salvos ?? anterior?.arquivos) },
     atual: null,
     cluster: anterior?.cluster ?? montarCluster(item.cluster, `${item.id}:aluno`),
-    resposta: '',
+    resposta: anterior?.resposta ?? '',
   };
-  estado.atual = Object.keys(estado.arquivos)[0] ?? null;
+  estado.atual = anterior?.atual && Object.hasOwn(estado.arquivos, anterior.atual) ? anterior.atual : Object.keys(estado.arquivos)[0] ?? null;
+  let retomadaPendente = anterior?.retomadaPendente ?? Boolean(salvos || progresso || jaUsouTerminal);
+  const reaplicar = !item.terminal && temArquivos && estado.atual;
   const caixasVistas = new Set();
 
   // A Oficina do kubectl corre contra o relógio (de verdade, não o do cluster): vale o recorde e a medalha de cada
@@ -106,7 +111,7 @@ export function montarExercicio(raiz, item) {
         <h1>${escapar(item.titulo)}</h1>
         ${item.projeto ? `<span class="chip chip-projeto">${icone('arvore')} ${escapar(item.projeto.titulo)} · ${t('etapa {etapa} de {total}', item.projeto)}</span>` : ''}
         ${item.dificuldade ? `<span class="chip chip-${item.dificuldade}">${t(DIFICULDADE[item.dificuldade])}</span>` : ''}${xp ? `<span class="chip">${xp} XP</span>` : ''}
-        ${ler(CHAVES.progresso, {})[item.id]?.status === 'resolvido' ? `<span class="chip chip-ok">${icone('certo')} ${t('Resolvida')}</span>` : ''}
+        ${progresso?.status === 'resolvido' ? `<span class="chip chip-ok">${icone('certo')} ${t('Resolvida')}</span>` : ''}
         ${comRelogio ? `<span class="chip chip-cronometro">${icone('relogio')} ${t('Seu tempo')} <span class="cronometro-tempo">${minutosESegundos(tempo())}</span></span>` : ''}${naOficina ? `<span class="chip chip-meta">${icone('alvo')} ${t('Meta: {tempo}', { tempo: minutosESegundos(item.meta) })}</span>${recorde ? chipRecorde(recorde) : ''}` : ''}
       </header>
       <div class="ex-acoes">
@@ -119,10 +124,17 @@ export function montarExercicio(raiz, item) {
         <button type="button" data-acao="feedback" title="${t('Conte como foi esta missão')}">${icone('balao')}<span class="rotulo">Feedback</span></button>
         ${comRelogio ? '' : '<span class="relogio" aria-hidden="true"></span>'}
       </div>
+      ${retomadaPendente ? `<p class="ex-retomada nota">${icone('reiniciar')}<span>
+        ${salvos && estado.atual ? `<b>${t('Seus arquivos salvos estão no editor.')}</b> ` : ''}
+        ${t('O cluster voltou ao estado inicial.')}
+        ${reaplicar ? t('Use Aplicar para enviar os manifestos do editor novamente.') : t('Refaça no terminal os comandos da missão que precisar.')}
+      </span></p>` : ''}
       <div class="ex-aviso" role="status" aria-live="polite"></div>
       <div class="ex-janelas"></div>
     </div>`;
 
+  const quadro = raiz.querySelector('.ex');
+  const $ = (s) => quadro.querySelector(s);
   const corpo = (html) => {
     const d = document.createElement('div');
     d.className = 'corpo';
@@ -152,9 +164,9 @@ export function montarExercicio(raiz, item) {
       { id: 'eventos', rotulo: `${icone('lista')} ${t('Eventos')}` },
     ], t('Terminal e painéis do cluster'))) },
   };
-  const janelas = montarJanelas(raiz.querySelector('.ex-janelas'), corpos);
+  const janelas = montarJanelas($('.ex-janelas'), corpos);
 
-  const $ = (s) => raiz.querySelector(s);
+  const avisoRetomada = $('.ex-retomada');
   const botaoMissao = $('[data-acao=alternar-missao]');
   function mostrarMissao(visivel) {
     janelas.mostrarMissao(visivel);
@@ -198,7 +210,7 @@ export function montarExercicio(raiz, item) {
     <div class="enunciado">${item.enunciado}</div>
     ${item.comoSaber ? `<h2>${t('Como saber que deu certo')}</h2><p>${item.comoSaber}</p>` : ''}
     ${pedeResposta ? `<form class="resposta-aluno"><p><label for="resposta-aluno">${escapar(item.rotuloResposta ?? t('Sua resposta'))}</label><br>
-      <input id="resposta-aluno" name="resposta" autocomplete="off" spellcheck="false"> <button type="submit">${t('Guardar resposta')}</button></p></form>` : ''}
+      <input id="resposta-aluno" name="resposta" value="${escapar(estado.resposta)}" autocomplete="off" spellcheck="false"> <button type="submit">${t('Guardar resposta')}</button></p></form>` : ''}
     ${item.dica ? `<details><summary>${t('Dica')}</summary><p><code>${escapar(item.dica)}</code></p></details>` : ''}`;
   $('.resposta-aluno')?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -279,9 +291,10 @@ export function montarExercicio(raiz, item) {
 
   // ---------- terminal ----------
   let diaMarcado = false;
+  let marcouAtividade = jaUsouTerminal;
   function executar(linha) {
     // KUBE_EDITOR="sed -i ..." kubectl edit ...: o editor vem antes do comando (como no shell de verdade).
-    const [cmd] = palavras(linha).filter((p, i) => i || !p.startsWith('KUBE_EDITOR='));
+    const [cmd, subcomando] = palavras(linha).filter((p, i) => i || !p.startsWith('KUBE_EDITOR='));
     if (cmd === 'clear') return { limpar: true };
     if (cmd === 'help') return { saida: ajuda() };
     if (cmd === 'history') return { saida: terminal.historico.map((l, i) => `  ${i + 1}  ${l}\n`).join('') };
@@ -294,6 +307,14 @@ export function montarExercicio(raiz, item) {
       r = rodarLinha(estado.cluster, linha, estado.arquivos);
     } catch (erro) {
       return tropecou(erro);
+    }
+    if (!marcouAtividade) {
+      atividadeNaAba(item.id, true);
+      marcouAtividade = true;
+    }
+    if (retomadaPendente && r.codigo === 0 && (!reaplicar || ((cmd === 'kubectl' || cmd === 'k') && subcomando === 'apply'))) {
+      retomadaPendente = false;
+      avisoRetomada.remove();
     }
     // Um comando que deu certo já é estudo (no Playground também): conta para a sequência de dias, uma vez por visita.
     if (r.codigo === 0 && !diaMarcado) {
@@ -369,8 +390,8 @@ export function montarExercicio(raiz, item) {
   }
 
   const terminal = criarTerminal($('#baixo-terminal'), { executar, completar });
-  if (anterior) {
-    terminal.lembrar(anterior.historico);
+  if (anterior) terminal.lembrar(anterior.historico);
+  if (anterior && !retomadaPendente) {
     terminal.escrever(t('Seu cluster continua como você deixou (Resetar cluster recomeça).'), 'term-info');
   } else {
     terminal.escrever(`${t('Cluster pronto. Digite help para ajuda.')}${item.terminal ? ` ${t('Nesta missão, use o terminal.')}` : ''}`, 'term-info');
@@ -385,6 +406,7 @@ export function montarExercicio(raiz, item) {
   };
   let eventosEm = 0;
   const atualizarPaineis = () => {
+    if (!quadro.isConnected) return;
     const visivel = (id) => !$(`#baixo-${id}`).hidden;
     if (visivel('cluster')) pintar('#baixo-cluster .mapa-conteudo', htmlCluster(estado.cluster, { sistema: estado.verSistema }));
     if (visivel('recursos')) pintar('#baixo-recursos', htmlRecursos(estado.cluster));
@@ -429,9 +451,9 @@ export function montarExercicio(raiz, item) {
     if (!antes || terminouEm < antes) gravar(CHAVES.recordes, { ...recordes, [item.id]: Math.round(terminouEm) });
     // O chip do topo acompanha o recorde (desenhado ao abrir, não pode contradizer o aviso).
     const chip = chipRecorde(Math.min(antes ?? Infinity, Math.round(terminouEm)));
-    const velho = raiz.querySelector('.chip-recorde');
+    const velho = $('.chip-recorde');
     if (velho) velho.outerHTML = chip;
-    else raiz.querySelector('.chip-meta')?.insertAdjacentHTML('afterend', chip);
+    else $('.chip-meta')?.insertAdjacentHTML('afterend', chip);
     const cabeca = { ouro: t('Ouro!'), prata: t('Prata!'), bronze: t('Bronze!') }[medalha(terminouEm, item.meta)];
     const quando = !antes ? t('Feito em {tempo}.', { tempo: feito })
       : terminouEm < antes ? t('Novo recorde: {tempo}! (era {antes})', { tempo: feito, antes: minutosESegundos(antes) })
@@ -489,6 +511,7 @@ export function montarExercicio(raiz, item) {
    * botão Feedback). `entrega`: o erro foi nos testes, então a aba Testes mostra o erro e conta como entrega errada.
    */
   const guardar = (fn, { entrega = false } = {}) => (...args) => {
+    if (!quadro.isConnected) return;
     try {
       return fn(...args);
     } catch (erro) {
@@ -611,9 +634,9 @@ export function montarExercicio(raiz, item) {
       desenharArquivos();
     },
   };
-  // O <main> e o document continuam depois que a missão sai: os ouvintes saem junto, no destruir().
+  // O document continua depois que a missão sai: os ouvintes saem junto, no destruir().
   const fim = new AbortController();
-  raiz.addEventListener('click', (e) => {
+  quadro.addEventListener('click', (e) => {
     const alvo = e.target.closest('[data-acao]');
     if (['aplicar', 'entregar', 'conferir', 'avancar'].includes(alvo?.dataset.acao)) origemDoAviso = alvo;
     if (acoes[alvo?.dataset.acao]) acoes[alvo.dataset.acao](alvo);
@@ -655,7 +678,8 @@ export function montarExercicio(raiz, item) {
       clearInterval(relogio);
       pausar(); // fora da tela da missão, o relógio não anda
       guardadas.delete(item.id);
-      guardadas.set(item.id, { cluster: estado.cluster, historico: [...terminal.historico], acumulado, terminouEm, falhas, acertosAntes, resultados });
+      guardadas.set(item.id, { cluster: estado.cluster, arquivos: estado.arquivos, atual: estado.atual, resposta: estado.resposta,
+        historico: [...terminal.historico], retomadaPendente, acumulado, terminouEm, falhas, acertosAntes, resultados });
       if (guardadas.size > GUARDAR) guardadas.delete(guardadas.keys().next().value);
       clearTimeout(tempoDoAviso);
       fim.abort();

@@ -3,6 +3,18 @@
 import { hojeLocal } from './jogo/gamificacao.js';
 
 const PREFIXO = 'kube-learn:';
+const PREFIXO_ATIVIDADE = `${PREFIXO}atividade:`;
+
+// Lembra apenas se houve atividade nesta missão na aba atual. Os comandos e o cluster ficam em memória.
+export function atividadeNaAba(id, registrar = false) {
+  try {
+    const chave = PREFIXO_ATIVIDADE + id;
+    if (registrar) sessionStorage.setItem(chave, '1');
+    return sessionStorage.getItem(chave) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /** As chaves que o site grava (a página de privacidade lista estas). */
 export const CHAVES = {
@@ -101,6 +113,9 @@ export function exportarTudo() {
 
 export function apagarTudo() {
   for (const k of todasAsChaves()) apagar(k.slice(PREFIXO.length));
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith(PREFIXO_ATIVIDADE)) sessionStorage.removeItem(k);
+  } catch { /* sem sessionStorage */ }
 }
 
 /** Marca hoje como dia de estudo (para a sequência de dias). */
