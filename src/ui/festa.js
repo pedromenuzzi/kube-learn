@@ -109,7 +109,7 @@ function faixa(nivel) {
   const el = document.createElement('div');
   el.className = 'festa-faixa';
   el.innerHTML = `${icone('trilha')}<span><b>${t('Nível {n} desbloqueado:', { n: nivel.numero })}</b> ${escapar(nivel.titulo)}</span>
-    <a href="#/trilha">${t('Ver na trilha')}</a><button type="button" class="aviso-fechar" aria-label="${t('Fechar')}">${icone('fechar')}</button>`;
+    <a href="#/ex/${nivel.itens[0].id}">${t('Ir para o nível {n}', { n: nivel.numero })}</a><button type="button" class="aviso-fechar" aria-label="${t('Fechar')}">${icone('fechar')}</button>`;
   document.body.append(el);
   anunciar(t('Nível {n} desbloqueado: {titulo}.', { n: nivel.numero, titulo: nivel.titulo }));
   // Some ao trocar de página (não fica sobre a migalha e a pergunta da seguinte) ou depois de 9 s; o leitor de tela já
@@ -127,6 +127,9 @@ function faixa(nivel) {
 function cartao([evento, ...resto]) {
   if (!evento) return;
   const lacre = evento.tipo === 'lacre';
+  const estado = lacre ? jornada() : null;
+  const proximoNivel = estado?.niveis.find((n) => n.numero > evento.nivel.numero && n.desbloqueado && !n.concluido);
+  const proxima = proximoNivel?.itens.find((item) => item.estado !== 'concluido') ?? estado?.proximo;
   const voltar = document.activeElement;
   const d = document.createElement('dialog');
   d.className = `festa-cartao festa-${evento.tipo}`;
@@ -135,7 +138,7 @@ function cartao([evento, ...resto]) {
     <div class="festa-selo">${svgSelo(evento.nivel, { tamanho: 150 })}</div>
     <h2 id="festa-titulo" class="pixel">${t('Nível {n} lacrado!', { n: evento.nivel.numero })}</h2>
     <p>${escapar(evento.nivel.titulo)}: ${t('todas as missões resolvidas. Os contêineres deste nível ganharam o lacre dourado.')}</p>
-    <p class="acoes"><button type="button" class="botao" data-fechar>${resto.length ? t('Continuar') : t('Seguir viagem')}</button>
+    <p class="acoes">${resto.length ? `<button type="button" class="botao" data-fechar>${t('Continuar')}</button>` : `<a class="botao" href="${proxima ? `#/ex/${proxima.id}` : '#/trilha'}">${t('Seguir viagem')}</a>`}
       <a class="botao-secundario" href="#/certificado">${icone('lacre')} ${t('Seus lacres')}</a>
       <a class="link-seta" href="${linkCompartilhar()}" target="_blank" rel="noopener">${icone('linkedin')} ${t('Compartilhar')}</a></p>` : `
     <canvas class="navio" aria-hidden="true"></canvas>
@@ -148,7 +151,7 @@ function cartao([evento, ...resto]) {
   const pararNavio = lacre ? null : desenharNavio(d.querySelector('canvas'), jornada());
   tocar(lacre ? 'lacre' : 'navio');
   anunciar(lacre ? t('Nível {n} lacrado!', { n: evento.nivel.numero }) : t('Navio carregado! Todos os níveis lacrados.'));
-  d.querySelector('[data-fechar]').focus();
+  d.querySelector(lacre ? '.botao' : '[data-fechar]').focus();
   const tirar = () => {
     pararNavio?.();
     d.close();

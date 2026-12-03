@@ -141,11 +141,11 @@
   },
   "n4-aviso-novo": {
     "titulo": "The notice changed, the store didn’t",
-    "enunciado": "\n      <p>The store reads <code>COR</code> from the ConfigMap <code>loja-config</code>, which says <code>azul</code>. Change the notice to\n         <code>verde</code> (the file is in the editor), apply it and make the store start showing <code>\"cor\":\"verde\"</code>.</p>",
+    "enunciado": "<p>When does a container pick up a new setting? Change <code>COR</code> from <code>azul</code> (blue) to <code>verde</code> (green) in the <code>loja-config</code> ConfigMap and click <b>Apply</b>.</p>\n<p>Run <code>kubectl port-forward svc/loja 8080:80</code> and <code>curl localhost:8080</code>. The response is still <code>azul</code>. Make the Deployment replace the pods so they read the variable again.</p>",
     "dica": "Applying the ConfigMap isn’t enough: variables are read when the container starts. kubectl rollout restart deployment/loja.",
     "vidaReal": "They changed the notice on the board, but the store only reads the board when it opens. Close and open again (without leaving the customers out on the street).",
     "limite": "If the ConfigMap were mounted as a file, the file would change on its own; the environment variable, never.",
-    "comoSaber": "<code>kubectl port-forward svc/loja 8080:80</code> and <code>curl localhost:8080</code>.",
+    "comoSaber": "<code>kubectl rollout status deployment/loja</code> confirms the rollout is complete. Use <b>+30s</b> if it is still in progress. The forward closes when the old Pod is removed. Run <code>kubectl port-forward svc/loja 8080:80</code> again and look for <code>\"cor\":\"verde\"</code> with <code>curl localhost:8080</code>.",
     "testes": [
       {
         "descricao": "the store shows the new notice",
@@ -157,7 +157,7 @@
   },
   "n4-mesa-compartilhada": {
     "titulo": "The shared desk",
-    "enunciado": "\n      <p>The pod <code>placa</code> has two containers: <code>pintor</code> (the painter) writes the sign to <code>/html/index.html</code>\n         and <code>nginx</code> serves <code>/usr/share/nginx/html</code>. Right now the painter can’t even write (see\n         <code>kubectl logs placa -c pintor</code>). Add an <code>emptyDir</code> volume mounted on both folders, so\n         nginx serves the sign the painter makes.</p>",
+    "enunciado": "<p>In the <code>placa</code> pod, <code>pintor</code> writes to <code>/html/index.html</code> and <code>nginx</code> serves <code>/usr/share/nginx/html</code>. Run <code>kubectl logs placa -c pintor</code> to see why the write fails.</p>\n<p>Mount the same <code>emptyDir</code> volume in both paths. An existing Pod’s volume configuration is immutable. Run <code>kubectl delete pod placa</code>, click <b>Apply</b> and use <b>+30s</b>.</p>",
     "dica": "One emptyDir volume in spec.volumes and one volumeMounts in each container (different folders, the same volume). A pod can’t change after it’s created: kubectl delete pod placa and apply again.",
     "vidaReal": "The painter and the window dresser work in the same apartment, but each at their own desk: the painter paints the sign and the window dresser never sees it.",
     "limite": "The desk (emptyDir) belongs to the apartment (the pod): new pod, and it starts out empty.",

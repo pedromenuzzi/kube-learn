@@ -6,6 +6,8 @@ import { helm, REPO_PADRAO } from '../k8s/helm.js';
 import { yaml } from './util.js';
 import { BANCO, CADERNO, PVC, DB } from './manifestos.js';
 import { PARTIDA0 } from './nivel0.js';
+import { PARTIDA3 } from './nivel3.js';
+import { PARTIDA4 } from './nivel4.js';
 import { PARTIDA5 } from './nivel5.js';
 import { PARTIDA6 } from './nivel6.js';
 import { PARTIDA7 } from './nivel7.js';
@@ -250,6 +252,7 @@ export const CLUSTERS = {
   nivel1: { manifestos: NIVEL1 },
   // Nível 3
   'loja-sem-servico': { manifestos: LOJA_DEP() },
+  'loja-com-seletor-errado': { manifestos: juntar(LOJA_DEP(), PARTIDA3.seletorErrado) },
   estoque: {
     manifestos: juntar(
       'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: estoque',
@@ -269,7 +272,7 @@ export const CLUSTERS = {
   'senha-errada': { manifestos: juntar(SECRET('banco-senha', { senha: 'concreto-armado' }), BANCO({ chave: 'password' })) },
   'cofre-secreto': { manifestos: SECRET('wifi', { senha: 'argamassa-forte-7' }) },
   vitrine: { manifestos: juntar(CM('vitrine-html', { 'index.html': '<h1>Promoção de tijolos: leve 3, pague 2!</h1>\n' }), DEP('vitrine', 'nginx:1.27', 2, 80), SVC('vitrine', 80, 80)) },
-  placa: { manifestos: SVC('placa', 80, 80) },
+  placa: { manifestos: juntar(SVC('placa', 80, 80), PARTIDA4.placa) },
   caderno: { manifestos: CADERNO() },
   'pvc-rapido': { manifestos: juntar(PVC('fotos', 'rapido'), GALERIA) },
   'db-pronto': { manifestos: juntar(DB(3), pod('cliente', 'busybox:1.36', { comando: ['sleep', '3600'] })) },
@@ -278,6 +281,7 @@ export const CLUSTERS = {
   'backup-noturno': { manifestos: PARTIDA5.backup },
   extintor: { manifestos: PARTIDA5.extintor },
   painel: { manifestos: PARTIDA5.painel },
+  medicao: { manifestos: PARTIDA5.medicao },
   // Nível 6 (os que medem uso vêm com o metrics-server)
   'loja-trava': { manifestos: juntar(PARTIDA6.trava, SVC('loja', 80, 8080)) },
   'loja-lenta': { manifestos: juntar(PARTIDA6.lenta, SVC('loja', 80, 8080)) },

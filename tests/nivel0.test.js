@@ -53,16 +53,25 @@ describe('nível 0', () => {
     expect(n1.desbloqueado).toBe(true);
   });
 
-  it('quem fechou o nível 0 antes das práticas chegarem ganha o lacre no boot, e elas viram 2 missões novas', () => {
+  it('quem fechou o nível 0 antes das práticas chegarem ganha o lacre no boot e pode fazer as práticas depois', () => {
     const quizzes = (em) => Object.fromEntries(nivel0.filter((i) => i.tipo === 'quiz').map((i) => [i.id, { status: 'resolvido', em }]));
     const depois = new Date(Date.parse(PUBLICADO) + 86_400_000).toISOString().slice(0, 10);
     const antigo = quizzes('2026-09-01');
     const m = conquistasMigradas(NIVEIS, antigo, {}, depois);
     expect(m).toEqual({ lacres: { 0: '2026-09-01' } });
     const [n0, n1] = calcularJornada(NIVEIS, antigo, m).niveis;
-    expect([n0.situacao, n0.novas, n1.desbloqueado]).toEqual(['lacrado', 2, true]);
+    expect([n0.situacao, n0.novas, n1.desbloqueado]).toEqual(['lacrado', 3, true]);
     // quem chegou depois delas e pulou as duas não ganha o lacre de graça
     expect(conquistasMigradas(NIVEIS, quizzes(depois), {}, depois)).toBeNull();
+  });
+
+  it('o primeiro Pod conta para o nível, e quem já tinha aberto o nível 1 mantém o acesso', () => {
+    const registro = { status: 'resolvido', em: '2026-12-04' };
+    const novo = calcularJornada(NIVEIS, { 'n0-primeiro-pod': registro });
+    expect(novo.niveis[0]).toMatchObject({ resolvidos: 1, total: 11, faltam: 7 });
+    const quizzes = nivel0.filter((i) => i.tipo === 'quiz').slice(0, 7);
+    const anterior = Object.fromEntries(quizzes.map((i) => [i.id, { ...registro, em: '2026-12-02' }]));
+    expect(calcularJornada(NIVEIS, anterior).niveis[1].desbloqueado).toBe(true);
   });
 
   it('a última atividade no mesmo dia da publicação ainda conta como antes: o lacre fica', () => {

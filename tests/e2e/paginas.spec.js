@@ -2,9 +2,9 @@
 import { test, expect } from './base.js';
 import AxeBuilder from '@axe-core/playwright';
 import { NIVEIS, TROUBLESHOOTING } from '../../src/conteudo/index.js';
+import { contaNaPorcentagem } from '../../src/jogo/gamificacao.js';
 
-// Quantas missões contam na porcentagem do nível (as lições não contam): o número cresce com o conteúdo.
-const missoesDoNivel = (n) => NIVEIS[n].itens.filter((i) => i.tipo !== 'licao').length;
+const missoesDoNivel = (n) => NIVEIS[n].itens.filter(contaNaPorcentagem).length;
 
 const PAGINAS = ['#/', '#/trilha', '#/glossario', '#/livre', '#/ex/deploy-rolling-sem-indisponibilidade', '#/ex/n0-imagem-e-conteiner', '#/ex/n0-quiz-latest', '#/ex/n1-diario', '#/ex/n3-ingress-caminho', '#/ex/n9-imagem-errada', '#/troubleshooting', '#/ex/ts-loja-fora-do-ar'];
 const TEMAS = ['claro', 'escuro', 'contraste'];
@@ -47,7 +47,7 @@ test('nível 0: lição lida e quiz certo contam na trilha', async ({ page }) =>
   await page.getByRole('button', { name: 'Responder' }).click();
   await expect(page.locator('.quiz-retorno')).toContainText('Certo!');
   await page.goto('#/trilha');
-  await expect(page.locator('#nivel-0')).toContainText('2 de 10 missões (20%)');
+  await expect(page.locator('#nivel-0')).toContainText('2 de 11 missões (18%)');
   await expect(page.locator('.placar')).toContainText('15');
 });
 

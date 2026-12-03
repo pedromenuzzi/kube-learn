@@ -1,6 +1,7 @@
 // A tela da missão confiável: comemora o XP certo (e não comemora duas vezes), o Aplicar não esconde os passos, voltar
 // de outra página (ou trocar o idioma) não perde o cluster nem o cronômetro, e o shell do exec -it não vaza.
 import { test, expect } from './base.js';
+import { ITENS } from '../../src/conteudo/index.js';
 
 test.beforeEach(async ({ page }) => {
   page.on('dialog', (d) => d.accept());
@@ -62,7 +63,74 @@ test.describe('no celular', () => {
     await expect.poll(() => proxima.evaluate((a) => a.getBoundingClientRect().bottom <= document.querySelector('.nav').getBoundingClientRect().top)).toBe(true);
     await proxima.click();
     await expect(page.getByRole('heading', { name: /Funciona na minha máquina/ })).toBeVisible();
+    await page.goto('#/trilha');
+    await expect(page.locator('#nivel-0')).toContainText('1 de 11 missões (9%)');
+    await expect(page.locator('#nivel-0')).toContainText('Faltam 7 práticas ou quizzes para abrir o nível 1.');
   });
+});
+
+test('a vistoria exige que o Pod recriado esteja pronto no cluster do terminal', async ({ page }) => {
+  const item = ITENS.find((i) => i.id === 'n5-vistoria');
+  await page.goto(`#/ex/${item.id}`);
+  const saida = page.locator('.term-saida');
+  const entregar = page.getByRole('button', { name: 'Entregar' });
+  await digitar(page, 'kubectl logs painel -c painel --previous');
+  await expect(saida).toContainText('/config/pronto');
+  await page.getByRole('textbox', { name: 'Editor: painel.yaml' }).fill(item.solucao['painel.yaml']);
+  await page.getByRole('button', { name: 'Aplicar' }).click();
+  await expect(saida).toContainText('Forbidden');
+  await entregar.click();
+  await expect(page.locator('.ex-aviso')).toContainText('Veja o que faltou');
+  await expect(page.locator('.placar-item.xp')).toHaveText(/^\s*0\s*XP/);
+  await digitar(page, 'kubectl delete pod painel');
+  await page.getByRole('button', { name: 'Aplicar' }).click();
+  await digitar(page, 'kubectl get pod painel');
+  await expect(saida).toContainText(/painel\s+0\/1\s+Init:/);
+  await page.getByRole('button', { name: '+30s' }).click();
+  await digitar(page, 'kubectl get pod painel');
+  await expect(saida).toContainText(/painel\s+1\/1\s+Running\s+0\b/);
+  await entregar.click();
+  await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
+});
+
+test('o rollout encerra o encaminhamento antigo e permite reutilizar a mesma porta', async ({ page }) => {
+  const item = ITENS.find((i) => i.id === 'n4-aviso-novo');
+  await page.goto(`#/ex/${item.id}`);
+  await page.getByRole('textbox', { name: 'Editor: config.yaml' }).fill(item.solucao['config.yaml']);
+  await page.getByRole('button', { name: 'Aplicar' }).click();
+  const saida = page.locator('.term-saida');
+  const encaminhar = () => digitar(page, 'kubectl port-forward svc/loja 8080:80');
+  const consultar = () => digitar(page, 'curl localhost:8080');
+  await encaminhar();
+  await consultar();
+  await expect(saida).toContainText('"cor":"azul"');
+  await digitar(page, 'kubectl rollout restart deployment/loja');
+  await page.getByRole('button', { name: '+30s' }).click();
+  await encaminhar();
+  await consultar();
+  await expect(saida).not.toContainText('address already in use');
+  await expect(saida).toContainText('"cor":"verde"');
+  await page.getByRole('button', { name: 'Entregar' }).click();
+  await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
+});
+
+test('o Service já existe, e a entrega exige corrigir o seletor no cluster do terminal', async ({ page }) => {
+  const item = ITENS.find((i) => i.id === 'n3-ramal-mudo');
+  const endpoints = 'kubectl get endpointslices -l kubernetes.io/service-name=loja';
+  await page.goto(`#/ex/${item.id}`);
+  await expect(page.locator('#lado-missao')).toContainText('<unset>');
+  await digitar(page, endpoints);
+  const saida = page.locator('.term-saida');
+  await expect(saida).toContainText(/loja-\S+\s+IPv4\s+<unset>\s+<unset>/);
+  await page.getByRole('textbox', { name: 'Editor: servico.yaml' }).fill(item.solucao['servico.yaml']);
+  const entregar = page.getByRole('button', { name: 'Entregar' });
+  await entregar.click();
+  await expect(page.locator('.ex-aviso')).toContainText('Veja o que faltou');
+  await page.getByRole('button', { name: 'Aplicar' }).click();
+  await digitar(page, endpoints);
+  await expect(saida).toContainText(/8080\s+(\d+\.\d+\.\d+\.\d+,){2}\d+\.\d+\.\d+\.\d+/);
+  await entregar.click();
+  await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
 });
 
 test('ir ao Glossário e voltar: o cluster, o histórico e o Entregar continuam', async ({ page }) => {

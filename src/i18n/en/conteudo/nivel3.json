@@ -23,7 +23,7 @@
     "dica": "spec.selector (the labels) and spec.ports: port and targetPort.",
     "vidaReal": "Giving loja a fixed extension that rings any of the clerks.",
     "limite": "The extension doesn’t know whether a clerk is busy: it just spreads the calls around, picking a clerk at random for each one (not round-robin: one clerk may get two in a row).",
-    "comoSaber": "<code>kubectl get endpoints loja</code> shows 3 addresses.",
+    "comoSaber": "<code>kubectl get endpointslices -l kubernetes.io/service-name=loja</code> shows three addresses in the <code>ENDPOINTS</code> column.",
     "testes": [
       {
         "descricao": "kubectl apply -f ."
@@ -84,8 +84,8 @@
     ]
   },
   "n3-ramal-mudo": {
-    "titulo": "The dead extension",
-    "enunciado": "\n      <p>This Service is accepted, but <code>kubectl get endpoints loja</code> shows <code>&lt;none&gt;</code>. Compare its\n         selector with the pods’ labels (<code>kubectl get pods --show-labels</code>) and fix it.</p>",
+    "titulo": "Service with no endpoints: the dead extension",
+    "enunciado": "<p>The <code>loja</code> Service already exists, but <code>kubectl get endpointslices -l kubernetes.io/service-name=loja</code> shows <code>&lt;unset&gt;</code> in the <code>ENDPOINTS</code> column, meaning there are no addresses. Compare the selector in the editor with the output of <code>kubectl get pods --show-labels</code>, fix it and click <b>Apply</b>.</p>",
     "dica": "The selector has to match the pods’ labels.",
     "vidaReal": "The extension looks for the “lojinha” door plate, but the doors say “loja”: it doesn’t ring anyone.",
     "limite": "Kubernetes doesn’t warn you that the selector found nobody: the Service is created normally, it just has no endpoints.",
@@ -99,7 +99,8 @@
           "1": "http://loja answers (from inside the cluster)"
         }
       }
-    ]
+    ],
+    "comoSaber": "Run <code>kubectl get endpointslices -l kubernetes.io/service-name=loja</code> again. The <code>ENDPOINTS</code> column should show the IPs of all three store pods."
   },
   "n3-porta-nomeada": {
     "titulo": "Extension by port name",

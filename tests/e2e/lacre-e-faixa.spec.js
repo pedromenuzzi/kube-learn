@@ -2,8 +2,9 @@
 // para a página seguinte, onde cobriria a migalha e a pergunta.
 import { test, expect } from './base.js';
 import { NIVEIS } from '../../src/conteudo/index.js';
+import { contaNaPorcentagem } from '../../src/jogo/gamificacao.js';
 
-const conta = (n) => n.itens.filter((i) => i.tipo !== 'licao').map((i) => i.id);
+const conta = (n) => n.itens.filter(contaNaPorcentagem).map((i) => i.id);
 
 /** Começa com este localStorage (só na primeira carga) e "reduzir movimento" (a festa aparece na hora). */
 const semear = (page, dados) => page.addInitScript((d) => {
@@ -31,6 +32,7 @@ test('a faixa do nível novo some ao trocar de página', async ({ page }) => {
   await page.locator(`.alternativa input[value="${quiz.alternativas.findIndex((a) => a.certa)}"]`).check();
   await page.getByRole('button', { name: 'Responder' }).click();
   await expect(page.locator('.festa-faixa')).toContainText('Nível 1 desbloqueado');
-  await page.goto(`#/ex/${conta(NIVEIS[1])[0]}`);
+  await page.locator('.festa-faixa').getByRole('link', { name: 'Ir para o nível 1' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/ex/${NIVEIS[1].itens[0].id}$`));
   await expect(page.locator('.festa-faixa')).toHaveCount(0, { timeout: 2000 }); // bem antes dos 9 s em que ela sairia sozinha
 });

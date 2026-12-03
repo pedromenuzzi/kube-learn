@@ -14,6 +14,9 @@ ${extra}    selector:
       targetPort: ${alvo}
 `;
 
+const ENDPOINTS_LOJA = 'kubectl get endpointslices -l kubernetes.io/service-name=loja';
+export const PARTIDA3 = { seletorErrado: servico({ app: 'lojinha' }) };
+
 const lojaComPorta = (nomePorta) => yaml`
   apiVersion: apps/v1
   kind: Deployment
@@ -173,7 +176,7 @@ spec:
     enunciado: `
       <p>A loja tem 3 pods, mas ninguém sabe onde ligar. Crie um <b>Service</b> chamado <code>loja</code> que receba na
          porta <code>80</code> e entregue na porta <code>8080</code> dos pods com a label <code>app: loja</code>.</p>`,
-    comoSaber: '<code>kubectl get endpoints loja</code> mostra 3 endereços.',
+    comoSaber: `<code>${ENDPOINTS_LOJA}</code> mostra 3 endereços na coluna <code>ENDPOINTS</code>.`,
     dica: 'spec.selector (as labels) e spec.ports: port e targetPort.',
     manual: ['service.spec.ports'],
     inicial: { 'servico.yaml': yaml`
@@ -186,9 +189,10 @@ spec:
         # ports: ...
     ` },
     solucao: { 'servico.yaml': servico() },
+    solucaoTerminal: ['kubectl apply -f servico.yaml', ENDPOINTS_LOJA],
     testes: [
       aplicar([{ objeto: 'service/loja', campo: 'spec.ports[0].targetPort', igual: 8080 }]),
-      depois('o ramal toca nos 3 pods', [{ endpoints: 'svc/loja', quantidade: 3 }, LOJA_RESPONDE]),
+      { noClusterDoAluno: true, oculto: true, descricao: 'o ramal toca nos 3 pods', regras: [{ endpoints: 'svc/loja', quantidade: 3 }, LOJA_RESPONDE] },
     ],
   }),
 
@@ -252,20 +256,23 @@ spec:
 
   problema({
     id: 'n3-ramal-mudo',
-    titulo: 'O ramal mudo',
+    titulo: 'Service sem endpoints: o ramal mudo',
     dificuldade: 'medio',
-    cluster: 'loja-sem-servico',
+    cluster: 'loja-com-seletor-errado',
     vidaReal: 'O ramal procura a plaquinha "lojinha", mas as portas dizem "loja": ele não toca em ninguém.',
     limite: 'O Kubernetes não avisa que o seletor não achou ninguém: o Service é criado normalmente, só fica sem endpoints.',
     enunciado: `
-      <p>Este Service é aceito, mas <code>kubectl get endpoints loja</code> mostra <code>&lt;none&gt;</code>. Compare o
-         seletor dele com as labels dos pods (<code>kubectl get pods --show-labels</code>) e conserte.</p>`,
+      <p>O Service <code>loja</code> já existe, mas <code>${ENDPOINTS_LOJA}</code> mostra <code>&lt;unset&gt;</code>
+         na coluna <code>ENDPOINTS</code>, ou seja, nenhum endereço. Compare o seletor no editor com a saída de
+         <code>kubectl get pods --show-labels</code>, corrija e clique em <b>Aplicar</b>.</p>`,
+    comoSaber: `Repita <code>${ENDPOINTS_LOJA}</code>. A coluna <code>ENDPOINTS</code> deve mostrar os 3 IPs dos pods da loja.`,
     dica: 'O selector precisa casar com as labels dos pods.',
-    inicial: { 'servico.yaml': servico({ app: 'lojinha' }) },
+    inicial: { 'servico.yaml': PARTIDA3.seletorErrado },
     solucao: { 'servico.yaml': servico() },
+    solucaoTerminal: ['kubectl apply -f servico.yaml', ENDPOINTS_LOJA],
     testes: [
       aplicar([]),
-      depois('o ramal voltou a tocar', [{ endpoints: 'svc/loja', quantidade: 3 }, LOJA_RESPONDE], false),
+      ...noCluster('o ramal voltou a tocar', [{ endpoints: 'svc/loja', quantidade: 3 }, LOJA_RESPONDE]),
     ],
   }),
 

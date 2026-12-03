@@ -32,7 +32,7 @@ const POD = (nome, imagem) => `apiVersion: v1\nkind: Pod\nmetadata:\n  name: ${n
 const nivel0 = (page) => page.locator('#nivel-0');
 const missoes = (page) => nivel0(page).locator('a[href^="#/ex/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').slice(5)));
 
-test('perfil de antes das práticas (os 8 quizzes em 2026-09-01, sem conquistas): lacre, 2 missões novas e nenhuma festa', async ({ page }) => {
+test('perfil de antes das práticas (os 8 quizzes em 2026-09-01, sem conquistas): lacre, 3 missões novas e nenhuma festa', async ({ page }) => {
   const quizzes = NIVEIS[0].itens.filter((i) => i.tipo === 'quiz').map((i) => i.id);
   expect(quizzes).toHaveLength(8);
   await semear(page, { progresso: Object.fromEntries(quizzes.map((id) => [id, { status: 'resolvido', em: '2026-09-01' }])) });
@@ -43,8 +43,8 @@ test('perfil de antes das práticas (os 8 quizzes em 2026-09-01, sem conquistas)
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('kube-learn:conquistas')))).toEqual({ lacres: { 0: '2026-09-01' } });
   await expect(nivel0(page).getByRole('img', { name: /Lacre do nível 0/ })).toBeVisible();
   await expect(nivel0(page)).toContainText('Lacrado');
-  await expect(nivel0(page)).toContainText('2 missões novas');
-  for (const id of ['n0-tres-conteineres', 'n0-tag-que-nao-existe']) await expect(nivel0(page).locator(`a[href="#/ex/${id}"]`)).toBeVisible();
+  await expect(nivel0(page)).toContainText('3 missões novas');
+  for (const id of ['n0-primeiro-pod', 'n0-tres-conteineres', 'n0-tag-que-nao-existe']) await expect(nivel0(page).locator(`a[href="#/ex/${id}"]`)).toBeVisible();
   await expect(page.locator('#nivel-1')).not.toContainText('Bloqueado');
 });
 

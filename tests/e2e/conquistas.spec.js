@@ -2,8 +2,9 @@
 // nunca perda; quem já tinha os níveis a 100% ganha os lacres no primeiro boot, sem festa.
 import { test, expect } from './base.js';
 import { NIVEIS } from '../../src/conteudo/index.js';
+import { contaNaPorcentagem } from '../../src/jogo/gamificacao.js';
 
-const conta = (n) => n.itens.filter((i) => i.tipo !== 'licao').map((i) => i.id);
+const conta = (n) => n.itens.filter(contaNaPorcentagem).map((i) => i.id);
 const ids = (n) => n.itens.map((i) => i.id);
 const TRILHA = NIVEIS.flatMap(ids);
 
@@ -44,6 +45,7 @@ test('lacrar pela trilha grava o lacre de hoje, e a festa não repete depois de 
   const hoje = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   expect(JSON.parse(await conquistas(page))).toEqual({ lacres: { 0: hoje } });
   await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/ex\/n1-licao-condominio$/);
   for (const rota of [`#/ex/${ultimo.id}`, '#/trilha']) {
     await page.goto(rota);
     await page.reload();

@@ -148,11 +148,11 @@
   },
   "n5-vistoria": {
     "titulo": "The inspection before the move",
-    "enunciado": "\n      <p>The <code>painel</code> (dashboard) only opens if the file <code>/config/pronto</code> exists, and the one that creates the file is\n         the <code>preparo</code> (prep) container. Both start together, and the dashboard crashes (see <code>kubectl logs painel -c painel</code>).\n         Make <code>preparo</code> run <b>before</b> and finish first, without the dashboard restarting.</p>",
-    "dica": "Move preparo from containers to initContainers (at the same level). A pod can’t change after it’s created: kubectl delete pod painel and apply.",
+    "enunciado": "<p><code>painel</code> needs <code>/config/pronto</code>, but it starts alongside the container that creates the file. See the error from the previous attempt with <code>kubectl logs painel -c painel --previous</code>.</p>\n<p>Make <code>preparo</code> run first as an <b>init container</b>. This change requires recreating the Pod. Run <code>kubectl delete pod painel</code> and click <b>Apply</b>.</p>",
+    "dica": "Move preparo from spec.containers to spec.initContainers. Keep the painel container in spec.containers.",
     "vidaReal": "The move and the inspection arrived together: the truck unloads before the inspection gives the OK, and everything goes back onto the truck.",
     "limite": "The inspection (init) runs once, when the pod starts; if the app restarts later, it doesn’t run again.",
-    "comoSaber": "<code>kubectl get pod painel</code> goes through <code>Init:0/1</code> and reaches <code>1/1 Running</code> with 0 restarts.",
+    "comoSaber": "<code>kubectl get pod painel</code> initially shows <code>Init</code>. Use <b>+30s</b> and check again. Submit when it shows <code>1/1 Running</code> with zero restarts.",
     "testes": [
       {
         "descricao": "the dashboard opens on the first try"
@@ -161,11 +161,11 @@
   },
   "n5-sidecar": {
     "titulo": "The Job that never finishes",
-    "enunciado": "\n      <p>The Job <code>medicao</code> has two containers: <code>medicao</code> (the measurement), which finishes in seconds, and\n         <code>enviador</code> (the sender), which sends the report nonstop. Because of it, the Job never becomes <code>Complete</code>.\n         Turn <code>enviador</code> into a real <b>sidecar</b>.</p>",
+    "enunciado": "<p>Run <code>kubectl get jobs</code>. The <code>medicao</code> Job is still <code>Running</code> after the measurement ends because the <code>enviador</code> container keeps running.</p>\n<p>Turn <code>enviador</code> into a native <b>sidecar</b>. The Job template is immutable. Run <code>kubectl delete job medicao</code> and click <b>Apply</b> to create the updated version.</p>",
     "dica": "A sidecar is an init container with restartPolicy: Always. A Job can’t change its template: delete the Job and apply again.",
     "vidaReal": "The measuring is done, but the messenger carrying the report stays on the site forever, and the contract job is never marked as finished.",
     "limite": "The sidecar exits when the app finishes; if the app never finishes (a server), the sidecar stays too.",
-    "comoSaber": "<code>kubectl get jobs</code> shows <code>Complete</code>; <code>kubectl get pods</code>, the pod <code>Completed</code>.",
+    "comoSaber": "Use <b>+30s</b>. <code>kubectl get jobs</code> shows <code>Complete</code> and <code>kubectl get pods</code> shows the Pod as <code>Completed</code>.",
     "testes": [
       {
         "descricao": "the measurement finishes and so does the Job",
@@ -175,6 +175,9 @@
           "3": "enviador has restartPolicy: Always (sidecar)",
           "4": "enviador sent the report"
         }
+      },
+      {
+        "descricao": "the medicao Job finished in your cluster"
       }
     ]
   }

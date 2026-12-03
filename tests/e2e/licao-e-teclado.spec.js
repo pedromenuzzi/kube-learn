@@ -3,6 +3,7 @@
 import { test, expect } from './base.js';
 import AxeBuilder from '@axe-core/playwright';
 import { ITENS, NIVEIS } from '../../src/conteudo/index.js';
+import { contaNaPorcentagem } from '../../src/jogo/gamificacao.js';
 
 const placar = (page, nome) => expect(page.locator('.placar-topo')).toHaveAccessibleName(nome);
 const alternativaCerta = (id) => ITENS.find((i) => i.id === id).alternativas.findIndex((a) => a.certa);
@@ -95,10 +96,8 @@ test('no celular, acertar o quiz leva o foco à próxima sem esconder o "Certo!"
   }
 });
 
-// Nível 0 com 9 de 14 itens (5 dos 8 quizzes, 62%, logo abaixo dos 70%). Abre o nível 1, com a faixa embaixo do
-// topo: acertar mais um quiz do nível 0 ou ler a primeira lição do nível 1 (a trilha abre o nível em que o aluno mexeu).
-// 6 das 10 missões do nível 0 (as lições não contam): o n0-quiz-partes leva a 70%.
-const N0_QUASE = NIVEIS[0].itens.filter((i) => i.tipo !== 'licao' && i.id !== 'n0-quiz-partes').slice(0, 6).map((i) => i.id);
+// Com o primeiro Pod e outras seis missões resolvidos, falta um quiz para abrir o nível 1.
+const N0_QUASE = NIVEIS[0].itens.filter(contaNaPorcentagem).filter((i) => i.id !== 'n0-quiz-partes').slice(0, 7).map((i) => i.id);
 const medir = (page) => page.evaluate(() => {
   const r = (s) => document.querySelector(s)?.getBoundingClientRect();
   const nav = document.querySelector('.nav');

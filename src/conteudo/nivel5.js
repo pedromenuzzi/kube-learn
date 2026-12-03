@@ -134,6 +134,7 @@ export const PARTIDA5 = {
   backup,
   extintor: extintor(),
   painel: painel(false),
+  medicao: jobComSidecar(false),
 };
 
 export const NIVEL5 = [
@@ -410,39 +411,43 @@ spec:
     vidaReal: 'A mudança e a vistoria chegaram juntas: o caminhão descarrega antes de a vistoria liberar, e tudo volta para o caminhão.',
     limite: 'A vistoria (init) roda uma vez, na subida do pod; se o app reiniciar depois, ela não roda de novo.',
     enunciado: `
-      <p>O <code>painel</code> só abre se o arquivo <code>/config/pronto</code> existir, e quem cria o arquivo é o contêiner
-         <code>preparo</code>. Os dois sobem juntos, e o painel cai (veja <code>kubectl logs painel -c painel</code>).
-         Faça o <code>preparo</code> rodar <b>antes</b> e terminar primeiro, sem o painel reiniciar.</p>`,
-    comoSaber: '<code>kubectl get pod painel</code> passa por <code>Init:0/1</code> e chega a <code>1/1 Running</code> com 0 reinícios.',
-    dica: 'Mova o preparo de containers para initContainers (no mesmo nível). Pod não muda depois de criado: kubectl delete pod painel e aplique.',
+      <p>O <code>painel</code> precisa de <code>/config/pronto</code>, mas está iniciando junto com o contêiner que cria esse
+         arquivo. Veja o erro da tentativa anterior com <code>kubectl logs painel -c painel --previous</code>.</p>
+      <p>Faça <code>preparo</code> rodar antes como <b>init container</b>. Como essa mudança exige recriar o Pod,
+         rode <code>kubectl delete pod painel</code> e clique em <b>Aplicar</b>.</p>`,
+    comoSaber: '<code>kubectl get pod painel</code> começa em <code>Init</code>. Use <b>+30s</b> e consulte de novo. Entregue quando mostrar <code>1/1 Running</code> com 0 reinícios.',
+    dica: 'Mova preparo de spec.containers para spec.initContainers. Deixe o contêiner painel em spec.containers.',
     manual: ['pod.spec.initContainers'],
-    inicial: { 'painel.yaml': painel(false) },
+    inicial: { 'painel.yaml': PARTIDA5.painel },
     solucao: { 'painel.yaml': painel(true) },
-    testes: [{
-      descricao: 'o painel abre de primeira',
-      passos: [{ comando: 'kubectl delete pod painel' }, { comando: 'kubectl apply -f .' }, { avancar: '40s' }],
-      regras: [{ pods: 'app=painel', prontos: 1, reinicios: { max: 0 } }],
-    }],
+    solucaoTerminal: ['kubectl delete pod painel', 'kubectl apply -f painel.yaml'],
+    testes: noCluster('o painel abre de primeira', [
+      { objeto: 'pod/painel', campo: 'spec.initContainers[0].name', igual: 'preparo' },
+      { pods: '', nome: 'painel', prontos: 1, fase: 'Running', reinicios: { max: 0 } },
+    ]),
   }),
 
   problema({
     id: 'n5-sidecar',
     titulo: 'O Job que nunca termina',
     dificuldade: 'dificil',
+    cluster: 'medicao',
     vidaReal: 'A medição acabou, mas o mensageiro que leva o relatório fica na obra para sempre, e a empreitada nunca é dada como encerrada.',
     limite: 'O sidecar sai quando o app termina; se o app nunca termina (um servidor), o sidecar também fica.',
     enunciado: `
-      <p>O Job <code>medicao</code> tem dois contêineres: a <code>medicao</code>, que termina em segundos, e o
-         <code>enviador</code>, que manda o relatório sem parar. Por causa dele, o Job nunca fica <code>Complete</code>.
-         Transforme o <code>enviador</code> num <b>sidecar</b> de verdade.</p>`,
-    comoSaber: '<code>kubectl get jobs</code> mostra <code>Complete</code>; <code>kubectl get pods</code>, o pod <code>Completed</code>.',
+      <p>Rode <code>kubectl get jobs</code>. O Job <code>medicao</code> continua em <code>Running</code> mesmo depois que
+         a medição acaba, porque o contêiner <code>enviador</code> continua rodando.</p>
+      <p>Transforme <code>enviador</code> em um <b>sidecar</b> nativo. O template do Job é imutável: rode
+         <code>kubectl delete job medicao</code> e clique em <b>Aplicar</b> para criar a versão atualizada.</p>`,
+    comoSaber: 'Use <b>+30s</b>. <code>kubectl get jobs</code> mostra <code>Complete</code> e <code>kubectl get pods</code> mostra o Pod como <code>Completed</code>.',
     dica: 'Sidecar é um init container com restartPolicy: Always. Um Job não muda de template: apague o Job e aplique de novo.',
     manual: ['pod.spec.initContainers.restartPolicy'],
-    inicial: { 'medicao.yaml': jobComSidecar(false) },
+    inicial: { 'medicao.yaml': PARTIDA5.medicao },
     solucao: { 'medicao.yaml': jobComSidecar(true) },
+    solucaoTerminal: ['kubectl delete job medicao', 'kubectl apply -f medicao.yaml'],
     testes: [{
       descricao: 'a medição termina e o Job também',
-      passos: [{ comando: 'kubectl apply -f .' }, { avancar: '40s' }, { comando: 'kubectl logs job/medicao -c enviador' }],
+      passos: [{ comando: 'kubectl delete job medicao' }, { comando: 'kubectl apply -f .' }, { avancar: '40s' }, { comando: 'kubectl logs job/medicao -c enviador' }],
       regras: [
         { semErros: true },
         terminou('medicao'),
@@ -450,6 +455,8 @@ spec:
         { objeto: 'job/medicao', campo: 'spec.template.spec.initContainers[0].restartPolicy', igual: 'Always', msg: 'o enviador tem restartPolicy: Always (sidecar)' },
         { saida: 'enviando o relatorio', msg: 'o enviador mandou o relatório' },
       ],
-    }],
+    }, ...noCluster('o Job medicao terminou no seu cluster', [
+      { objeto: 'job/medicao', campo: 'status.succeeded', igual: 1 },
+    ])],
   }),
 ];

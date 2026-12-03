@@ -423,6 +423,8 @@ export class Cluster {
     this.rv++;
     this.registrar('DELETED', obj);
     if (obj.kind === 'Pod') {
+      const { namespace, name } = obj.metadata;
+      this.encaminhamentos = this.encaminhamentos.filter(({ ns, pod }) => ns !== namespace || pod !== name);
       this.kubelet.pods.delete(obj.metadata.uid);
       this.agendamento.delete(obj.metadata.uid);
       this.mudancasDeCapacidade++;

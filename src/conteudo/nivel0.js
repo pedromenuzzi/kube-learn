@@ -38,6 +38,8 @@ export const NIVEL0 = [
   licao({
     id: 'n0-primeiro-pod',
     titulo: 'Seu primeiro pod, em um minuto',
+    contaComoMissao: true,
+    desde: '2026-12-03', // passou a contar no desbloqueio nesta data
     vidaReal: 'Você entrega a planta do apartamento na portaria do condomínio e, segundos depois, o morador já está lá dentro: você não assentou um tijolo.',
     limite: 'Um apartamento de verdade leva meses de obra e fica de pé sozinho. O pod fica pronto em segundos, mas um pod solto, se sumir, não volta: quem refaz é o Deployment, no nível 2.',
     conteudo: `

@@ -164,7 +164,7 @@ export function paginaInicio() {
       </section>
       ${voltou ? '' : `<section class="cartoes" aria-label="${t('Como funciona')}">
         <article><span class="cartao-icone">${icone('terminal')}</span><h2>${t('Sua primeira sessão')}</h2><p>${t('Rode um Pod, veja como três Pods usam a mesma imagem e fixe a diferença entre imagem e contêiner nos primeiros cartões.')}</p></article>
-        <article><span class="cartao-icone">${icone('trilha')}</span><h2>${t('Acompanhe seu progresso')}</h2><p>${t('Cada atividade concluída carrega seu navio. Com 70% do nível concluído, você pode começar o próximo.')}</p></article>
+        <article><span class="cartao-icone">${icone('trilha')}</span><h2>${t('Acompanhe seu progresso')}</h2><p>${t('Cada atividade concluída carrega seu navio. Resolva 70% das práticas e dos quizzes do nível para abrir o próximo.')}</p></article>
         <article><span class="cartao-icone">${icone('alerta')}</span><h2>${t('Já usa kubectl?')}</h2><p>${t('Investigue uma aplicação que parou de responder depois de uma atualização.')}</p><a class="link-seta" href="#/ex/ts-loja-fora-do-ar">${t('Investigar uma loja fora do ar')} ${icone('seguir')}</a></article>
       </section>`}`;
     main.querySelector('.lembrete form')?.addEventListener('submit', baixarLembrete);
@@ -178,7 +178,7 @@ const sala = (i) => {
   const chip = i.tipo === 'problema'
     ? `<span class="chip chip-${i.dificuldade}" title="${i.terminal ? t('Prática no terminal') : t('Prática no editor')}">${icone(i.terminal ? 'terminal' : 'editor')}<span class="chip-texto">${t('Prática')} · ${DIFICULDADE()[i.dificuldade]}</span></span>`
     : i.tipo === 'licao'
-      ? `<span class="chip chip-licao">${icone('livro')}<span class="chip-texto">${t('Lição')}</span></span>`
+      ? `<span class="chip chip-licao">${icone(i.contaComoMissao ? 'editor' : 'livro')}<span class="chip-texto">${t(i.contaComoMissao ? 'Prática guiada' : 'Lição')}</span></span>`
       : `<span class="chip chip-quiz">${icone('lista')}<span class="chip-texto">Quiz</span></span>`;
   const resto = `${chip}<span class="sala-xp">${i.xp} XP</span>`;
   return `<li class="sala-${i.estado}">${i.estado === 'bloqueado'
@@ -188,9 +188,9 @@ const sala = (i) => {
 
 /** "2 leituras · 12 práticas (5 no terminal)": o que o nível tem. */
 function contagem(itens) {
-  const leituras = itens.filter((i) => i.tipo === 'licao').length;
+  const leituras = itens.filter((i) => i.tipo === 'licao' && !i.contaComoMissao).length;
   const quizzes = itens.filter((i) => i.tipo === 'quiz').length;
-  const praticas = itens.filter((i) => i.tipo === 'problema');
+  const praticas = itens.filter((i) => i.tipo === 'problema' || i.contaComoMissao);
   const noTerminal = praticas.filter((i) => i.terminal).length;
   const plural = (n, um, varios) => t(n === 1 ? um : varios, { n });
   const pr = praticas.length && plural(praticas.length, '{n} prática', '{n} práticas');
@@ -202,12 +202,15 @@ function contagem(itens) {
 }
 
 // Cada nível é um cartão que abre e fecha; abertos ficam só os que estão em andamento (o resto é um resumo).
-function nivel(n) {
+function nivel(n, seguinte) {
   const cor = n.desbloqueado && !n.concluido ? ` style="--cor-nivel: ${CORES[n.numero % CORES.length]}"` : '';
   // Lacrado com missões que chegaram depois: o lacre fica (barra cheia), e as novas aparecem abertas, como convite.
   const aberto = n.desbloqueado && (!n.concluido || n.novas > 0);
   const novas = n.novas === 1 ? t('1 missão nova') : t('{n} missões novas', { n: n.novas });
   const status = n.emObra ? t('Em breve') : `${SITUACAO()[n.situacao]} · ${n.novas ? novas : t('{n} de {total} missões ({pct}%)', { n: n.resolvidos, total: n.total, pct: n.pct })}`;
+  const primeiraDoSeguinte = seguinte?.desbloqueado && !seguinte.passou && seguinte.itens[0];
+  const falta = seguinte && !seguinte.desbloqueado && n.desbloqueado && n.faltam > 0
+    ? `<p class="nota">${t(n.faltam === 1 ? 'Falta 1 prática ou quiz para abrir o nível {nivel}.' : 'Faltam {n} práticas ou quizzes para abrir o nível {nivel}.', { n: n.faltam, nivel: seguinte.numero })}</p>` : '';
   return `
     <li class="nivel nivel-${n.emObra ? 'embreve' : n.situacao}" id="nivel-${n.numero}"${cor}>
       <details${aberto ? ' open' : ''}>
@@ -221,7 +224,9 @@ function nivel(n) {
           <p class="nota">${escapar(n.descricao)}</p>
           ${n.itens.length ? `<p class="nivel-conta">${contagem(n.itens)}</p>` : ''}
           ${n.emObra ? `<p class="nota">${t('As missões deste nível ainda estão sendo escritas.')}</p>` : ''}
-          ${!n.emObra && !n.desbloqueado ? `<p class="nota">${t('Abre quando o nível anterior tiver 70% das missões resolvidas.')}</p>` : ''}
+          ${!n.emObra && !n.desbloqueado ? `<p class="nota">${t('Abre quando você resolve 70% das práticas e dos quizzes do nível anterior.')}</p>` : ''}
+          ${falta}
+          ${n.passou && primeiraDoSeguinte ? `<p><a class="link-seta" href="#/ex/${primeiraDoSeguinte.id}">${t('Ir para o nível {n}', { n: seguinte.numero })} ${icone('seguir')}</a></p>` : ''}
           ${n.concluido ? `<div class="nivel-selo"><p>${n.novas ? t('<b>Lacrado!</b> O lacre é seu. Chegou conteúdo novo por aqui: {novas}, quando quiser.', { novas }) : t('<b>Lacrado!</b> Nível concluído.')} <a href="${linkCompartilhar()}" target="_blank" rel="noopener">${t('Compartilhar no LinkedIn')}</a></p></div>` : ''}
           ${n.itens.length ? `<ul class="salas">${n.itens.map((i) => (i.projeto?.etapa === 1 ? `<li class="sala-grupo" aria-hidden="true">${icone('arvore')} ${escapar(i.projeto.titulo)}</li>` : '') + sala(i)).join('')}</ul>` : ''}
         </div>
@@ -244,7 +249,7 @@ export function paginaTrilha() {
             ${continuar(j)}
             <p class="atalhos"><a href="#/revisao">${icone('cartas')} ${t('Revisão do dia')}</a> <a href="#/certificado">${icone('lacre')} ${t('Seus lacres')}</a> <a href="#/oficina">${icone('raio')} ${t('Oficina do kubectl')}</a> <a href="#/diario">${icone('livro')} ${t('Diário de bordo')}</a></p>
           </aside>
-          <ol class="niveis">${j.niveis.map(nivel).join('')}
+          <ol class="niveis">${j.niveis.map((n, i) => nivel(n, j.niveis.slice(i + 1).find((outro) => !outro.emObra))).join('')}
           </ol>
         </div>
       </div>`;

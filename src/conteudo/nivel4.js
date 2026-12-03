@@ -92,6 +92,8 @@ ${volumes ? `    volumeMounts:
     emptyDir: {}
 ` : ''}`;
 
+export const PARTIDA4 = { placa: placa() };
+
 const VOLUME_CADERNO = (fonte) => `          volumeMounts:
           - name: dados
             mountPath: /dados
@@ -420,9 +422,11 @@ spec:
     vidaReal: 'Trocaram o aviso do quadro, mas a loja só lê o quadro quando abre. Fecha e abre de novo (sem deixar os clientes na rua).',
     limite: 'Se o ConfigMap fosse montado como arquivo, o arquivo mudaria sozinho; a variável de ambiente, nunca.',
     enunciado: `
-      <p>A loja lê a <code>COR</code> do ConfigMap <code>loja-config</code>, que diz <code>azul</code>. Mude o aviso para
-         <code>verde</code> (o arquivo está no editor), aplique e faça a loja passar a mostrar <code>"cor":"verde"</code>.</p>`,
-    comoSaber: '<code>kubectl port-forward svc/loja 8080:80</code> e <code>curl localhost:8080</code>.',
+      <p>Quanto tempo um contêiner leva para ver uma configuração nova? Mude <code>COR</code> de <code>azul</code> para
+         <code>verde</code> no ConfigMap <code>loja-config</code> e clique em <b>Aplicar</b>.</p>
+      <p>Abra <code>kubectl port-forward svc/loja 8080:80</code> e rode <code>curl localhost:8080</code>.
+         A resposta ainda mostra <code>azul</code>. Faça o Deployment substituir os pods para que eles leiam a variável de novo.</p>`,
+    comoSaber: '<code>kubectl rollout status deployment/loja</code> confirma a conclusão da troca. Use <b>+30s</b> se estiver em andamento. O encaminhamento fecha quando o Pod antigo sai. Rode <code>kubectl port-forward svc/loja 8080:80</code> de novo e confira <code>"cor":"verde"</code> com <code>curl localhost:8080</code>.',
     dica: 'Aplicar o ConfigMap não basta: as variáveis são lidas quando o contêiner nasce. kubectl rollout restart deployment/loja.',
     inicial: { 'config.yaml': configLoja('  COR: azul\n') },
     solucao: { 'config.yaml': configLoja('  COR: verde\n') },
@@ -430,6 +434,7 @@ spec:
     testes: noCluster('a loja mostra o aviso novo', [
       { objeto: 'configmap/loja-config', campo: 'data.COR', igual: 'verde' },
       { env: { pods: 'app=loja', nome: 'COR', igual: 'verde' }, msg: 'os pods da loja têm COR=verde' },
+      { requisicao: { url: 'http://loja', corpo: '"cor":"verde"' } },
     ]),
   }),
 
@@ -441,16 +446,19 @@ spec:
     vidaReal: 'O pintor e o vitrinista trabalham no mesmo apartamento, mas cada um numa mesa: o pintor pinta a placa e o vitrinista nunca a vê.',
     limite: 'A mesa (emptyDir) é do apartamento (o pod): trocou de pod, começa vazia.',
     enunciado: `
-      <p>O pod <code>placa</code> tem dois contêineres: o <code>pintor</code> grava a placa em <code>/html/index.html</code>
-         e o <code>nginx</code> serve <code>/usr/share/nginx/html</code>. Hoje o pintor nem consegue gravar (veja
-         <code>kubectl logs placa -c pintor</code>). Ponha um volume <code>emptyDir</code> montado nas duas pastas, para o
-         nginx servir a placa que o pintor faz.</p>`,
+      <p>No pod <code>placa</code>, o <code>pintor</code> escreve em <code>/html/index.html</code> e o <code>nginx</code>
+         serve <code>/usr/share/nginx/html</code>. Rode <code>kubectl logs placa -c pintor</code> para ver por que a escrita falha.</p>
+      <p>Monte o mesmo volume <code>emptyDir</code> nas duas pastas. A configuração dos volumes de um Pod existente é imutável.
+         Rode <code>kubectl delete pod placa</code>, clique em <b>Aplicar</b> e use <b>+30s</b>.</p>`,
     comoSaber: '<code>kubectl exec placa -c nginx -- curl -s localhost</code> mostra "Placa atualizada".',
     dica: 'Um volume emptyDir em spec.volumes e um volumeMounts em cada contêiner (pastas diferentes, o mesmo volume). Pod não muda depois de criado: kubectl delete pod placa e aplique de novo.',
     manual: ['pod.spec.volumes.emptyDir'],
-    inicial: { 'placa.yaml': placa(false) },
+    inicial: { 'placa.yaml': PARTIDA4.placa },
     solucao: { 'placa.yaml': placa(true) },
-    testes: [depois('o nginx serve a placa do pintor', [{ semErros: true }, { requisicao: { url: 'http://placa', corpo: 'Placa atualizada' } }], { esperar: '30s' })],
+    solucaoTerminal: ['kubectl delete pod placa', 'kubectl apply -f placa.yaml'],
+    testes: noCluster('o nginx serve a placa do pintor', [
+      { requisicao: { url: 'http://placa', corpo: 'Placa atualizada' } },
+    ]),
   }),
 
   problema({
