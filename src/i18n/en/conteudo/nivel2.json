@@ -133,7 +133,7 @@
     "dica": "kubectl rollout undo deployment/...",
     "vidaReal": "The new apartment turned out unlivable: the renovation stops and you order it undone, going back to the previous plans.",
     "limite": "The rollback restores the pod template; if the new version had changed a database, that wouldn’t go back with it.",
-    "comoSaber": "All 3 loja pods are back on 1.0, with none in CrashLoopBackOff.",
+    "comoSaber": "The <code>rolled back</code> message confirms the request even if the output warns about <code>last-applied-configuration</code>. Use <code>kubectl rollout status deployment/loja</code> and <b>+30s</b> to follow it. When it finishes, all three pods on version 1.0 should be ready.",
     "testes": [
       {
         "descricao": "loja is back on 1.0",
@@ -149,7 +149,7 @@
     "dica": "kubectl rollout history ... and kubectl rollout undo ... --to-revision=N",
     "vidaReal": "Looking at the renovation log and choosing which old plans to go back to.",
     "limite": "The log only keeps the latest renovations (revisionHistoryLimit, 10 by default): older ones are deleted.",
-    "comoSaber": "The pods go back to <code>kubelearn/loja:1.0</code>.",
+    "comoSaber": "Use <code>kubectl rollout status deployment/loja</code> and <b>+30s</b> to follow the rollback. When it finishes, all three pods should be ready and use <code>kubelearn/loja:1.0</code>.",
     "testes": [
       {
         "descricao": "loja is back to its grand opening",

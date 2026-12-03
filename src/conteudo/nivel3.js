@@ -304,8 +304,8 @@ spec:
     limite: 'As portas são altas (30000–32767) e ficam abertas em todos os nodes: bom para laboratório, ruim de lembrar e de proteger.',
     enunciado: `
       <p>Crie o Service <code>loja</code> do tipo <b>NodePort</b> (porta 80 → 8080 nos pods) com o
-         <code>nodePort: 30080</code>. Depois teste do <b>seu computador</b>: veja o IP de um node em
-         <code>kubectl get nodes -o wide</code> e rode <code>curl http://IP-DO-NODE:30080</code> (sem kubectl).</p>`,
+         <code>nodePort: 30080</code>. Depois de aplicar, rode <code>kubectl get nodes -o wide</code>.
+         Neste simulador, use a coluna <code>INTERNAL-IP</code> de um node em <code>curl http://IP-DO-NODE:30080</code>.</p>`,
     dica: 'spec.type: NodePort e, em ports, nodePort: 30080.',
     manual: ['service.spec.ports'],
     inicial: { 'servico.yaml': servico() },
@@ -325,8 +325,9 @@ spec:
     vidaReal: 'Uma portaria na rua só para a loja, com endereço próprio.',
     limite: 'Na nuvem cada LoadBalancer é um recurso cobrado à parte; com muitos Services, o Ingress ou o Gateway saem mais baratos.',
     enunciado: `
-      <p>Exponha a loja com um Service <b>LoadBalancer</b> (porta 80 → 8080), espere o <code>EXTERNAL-IP</code> aparecer
-         (<code>kubectl get svc -w</code>) e teste do seu computador com <code>curl</code>. Qual é o IP externo?</p>`,
+      <p>Exponha a loja com um Service <b>LoadBalancer</b> (porta 80 → 8080). Use <b>+30s</b> se o
+         <code>EXTERNAL-IP</code> estiver pendente em <code>kubectl get svc loja</code>. Teste o endereço com
+         <code>curl</code> e informe o IP da coluna <code>EXTERNAL-IP</code>.</p>`,
     rotuloResposta: 'O EXTERNAL-IP',
     dica: 'kubectl expose deployment loja --type=LoadBalancer --port=80 --target-port=8080',
     respostaCerta: (c) => c.obter('Service', 'default', 'loja')?.status?.loadBalancer?.ingress?.[0]?.ip,

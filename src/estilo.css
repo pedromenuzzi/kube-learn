@@ -344,6 +344,9 @@ canvas.navio { image-rendering: pixelated; width: 100%; height: auto; display: b
 .trilha-lateral { position: sticky; top: 5rem; display: grid; gap: 0.85rem; }
 .trilha-lateral canvas.navio { box-shadow: var(--sombra-1); }
 .trilha-lateral .botao { width: 100%; justify-content: flex-start; text-align: left; }
+.trilha-salto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.55rem; align-items: center; }
+.trilha-salto label { grid-column: 1 / -1; font-weight: 700; }
+.trilha-salto select { width: 100%; min-width: 0; }
 .atalhos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
 .atalhos a { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); text-decoration: none; font-weight: 700; font-size: 0.88rem; transition: border-color var(--anim), background var(--anim); }
 .atalhos a:hover { border-color: var(--borda-forte); background: var(--superficie-2); color: var(--texto); }
@@ -357,6 +360,7 @@ canvas.navio { image-rendering: pixelated; width: 100%; height: auto; display: b
 .nivel:hover { border-color: var(--borda-forte); }
 .nivel > details > summary { list-style: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icone cabeca chip" "icone barra barra"; align-items: center; gap: 0.35rem 0.9rem; padding: 0.95rem 1.1rem; position: relative; }
 .nivel > details > summary::-webkit-details-marker { display: none; }
+.nivel > details > summary:focus-visible { outline-offset: -4px; }
 .nivel > details > summary::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--cor-nivel); }
 .nivel-icone { grid-area: icone; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; font-size: 1.35rem; background: color-mix(in srgb, var(--cor-nivel) 14%, var(--superficie)); }
 .nivel-cabeca { grid-area: cabeca; min-width: 0; }

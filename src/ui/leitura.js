@@ -24,6 +24,7 @@ export function conferirQuiz(item, escolha) {
 
 const jornada = () => calcularJornada(NIVEIS, ler(CHAVES.progresso, {}), ler(CHAVES.conquistas, {}));
 const proxima = (proximo) => t('Próxima: {titulo}', { titulo: escapar(proximo.titulo) });
+const consultasDoQuiz = new Map();
 
 /**
  * Um próximo passo só. Lição por ler: um botão que marca como lida e já abre a próxima (sem próxima, só marca).
@@ -72,6 +73,7 @@ export function montarLeitura(raiz, item) {
         ${jaFeito ? `<span class="chip chip-ok">${icone('certo')} ${item.tipo === 'quiz' ? t('Resolvido') : t('Lida')}</span>` : ''}
       </header>
       <div class="leitura-texto">${item.enunciado}</div>
+      ${item.referencia ? `<p><a class="link-seta" data-referencia href="#/glossario/${encodeURIComponent(item.referencia)}/${encodeURIComponent(item.id)}">${icone('livro')} ${t('Consultar no Glossário')}</a></p>` : ''}
       ${item.tipo === 'quiz' ? `
       <form class="quiz">
         ${item.alternativas ? `<fieldset><legend>${t('Escolha uma resposta')}</legend>
@@ -89,12 +91,11 @@ export function montarLeitura(raiz, item) {
     </article>`;
 
   const retorno = raiz.querySelector('.quiz-retorno');
-  raiz.querySelector('.quiz')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const escolha = new FormData(e.target).get('escolha');
-    const r = conferirQuiz(item, escolha);
-    registrarDia(hojeLocal());
-    const primeira = registrarComFesta(item, r.certa);
+  const form = raiz.querySelector('.quiz');
+  let resposta = null; // para o feedback
+  let escolhaConferida = null;
+  const mostrarResposta = (escolha, r, primeira, focar) => {
+    escolhaConferida = escolha;
     resposta = r.certa ? t('acertou o quiz') : t('errou o quiz (escolheu: {escolha})', { escolha: item.alternativas ? item.alternativas[Number(escolha)]?.texto : escolha });
     retorno.className = `quiz-retorno ${r.certa ? 'ok' : 'falha'}`;
     const titulo = !r.certa ? t('Ainda não.') : primeira ? t('Certo! +{xp} XP.', { xp: XP.quiz }) : t('Certo! (Você já tinha acertado este.)');
@@ -104,9 +105,24 @@ export function montarLeitura(raiz, item) {
     // Acertou: o próximo passo é a próxima (o lacre que aparecer depois devolve o foco a ela).
     const link = raiz.querySelector('.proxima');
     link?.classList.replace('botao-secundario', 'botao');
-    if (link) focarMostrando(link, retorno);
+    if (link && focar) focarMostrando(link, retorno);
+  };
+  const consulta = consultasDoQuiz.get(item.id);
+  if (form && consulta) {
+    consultasDoQuiz.delete(item.id);
+    if (consulta.escolha !== null) form.elements.namedItem('escolha').value = consulta.escolha;
+    if (consulta.conferida !== null) mostrarResposta(consulta.conferida, conferirQuiz(item, consulta.conferida), false, false);
+  }
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const escolha = new FormData(form).get('escolha');
+    const resultado = conferirQuiz(item, escolha);
+    registrarDia(hojeLocal());
+    mostrarResposta(escolha, resultado, registrarComFesta(item, resultado.certa), true);
   });
-  let resposta = null; // para o feedback
+  raiz.querySelector('[data-referencia]')?.addEventListener('click', () => {
+    consultasDoQuiz.set(item.id, { escolha: new FormData(form).get('escolha'), conferida: escolhaConferida });
+  });
   raiz.querySelector('[data-acao=feedback]').addEventListener('click', () => abrirFeedback(item, () => ({ testes: resposta })));
   const lida = raiz.querySelector('[data-acao=lida]');
   lida?.addEventListener('click', (e) => {

@@ -368,6 +368,22 @@ export default {
       ["DaemonSet", "O DaemonSet mantém um Pod em cada node elegível. Ele não agenda backups em horários definidos."],
     ],
   },
+  "concurrencypolicy": {
+    pergunta: "Um backup ainda está gravando quando chega o próximo horário. Você quer manter o backup atual e pular esse horário. Qual política atende ao caso?",
+    opcoes: [
+      ["concurrencyPolicy: Forbid", "Forbid mantém o Job ativo e evita iniciar outro do mesmo CronJob naquele horário."],
+      ["concurrencyPolicy: Allow", "Allow é o padrão. O segundo Job começa no horário, então os dois podem gravar juntos."],
+      ["concurrencyPolicy: Replace", "Replace interrompe o Job ativo para começar o novo. Aqui o backup atual precisa terminar."],
+    ],
+  },
+  "timezone": {
+    pergunta: "O controller manager usa UTC. O backup deve rodar às 3h de Brasília com schedule 0 3 * * *. Qual configuração usar?",
+    opcoes: [
+      ["timeZone: America/Sao_Paulo", "Com esse fuso, o CronJob interpreta 3h no horário de Brasília."],
+      ["timeZone: Etc/UTC", "Nesse fuso, o agendamento inicia às 3h em UTC, o que corresponde à meia-noite em Brasília."],
+      ["Omitir timeZone no manifesto", "Sem timeZone, o CronJob usa o fuso local do controller manager. Neste caso, continua usando UTC."],
+    ],
+  },
   "init-container": {
     pergunta: "Antes do aplicativo iniciar, o Pod precisa baixar um arquivo e terminar essa preparação com sucesso. Onde definir a etapa?",
     opcoes: [

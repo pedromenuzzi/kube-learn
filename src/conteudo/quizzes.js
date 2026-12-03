@@ -166,29 +166,31 @@ export const QUIZZES = [
   // Nível 5
   novoQuiz('n5-coleta', {
     id: 'n5-quiz-coleta-atrasada',
-    titulo: 'Quiz: a coleta atrasada',
+    titulo: 'Quiz: dois Jobs do mesmo CronJob',
+    referencia: 'concurrencypolicy',
     vidaReal: 'O caminhão das 7h05 sai mesmo que o das 7h00 ainda esteja na rua: são dois caminhões no mesmo quarteirão.',
     limite: 'Dois caminhões juntos só atrapalham o trânsito; dois Jobs juntos podem estragar dados (dois backups gravando o mesmo arquivo). Para esses, Forbid.',
-    pergunta: '<p>A <code>limpeza</code> roda a cada 5 minutos. Hoje, uma rodada demorou 7 minutos. O que acontece quando dá a hora da próxima?</p>',
+    pergunta: '<p>O CronJob <code>limpeza</code> roda a cada 5 minutos. O Job das 10h00 vai até as 10h07 e o manifesto omite <code>concurrencyPolicy</code>. O que acontece às 10h05?</p>',
     alternativas: [
-      { texto: 'O CronJob espera a rodada atrasada terminar e só então começa a próxima.', explicacao: 'Ele não espera nunca. Com <code>concurrencyPolicy: Forbid</code>, ele pula a rodada nova.' },
-      { texto: 'Começa outra rodada, ao mesmo tempo que a atrasada.', certa: true, explicacao: 'Isso: o padrão (<code>concurrencyPolicy: Allow</code>) deixa as duas rodarem juntas. <code>Forbid</code> pula a nova; <code>Replace</code> para a velha e começa a nova.' },
-      { texto: 'A rodada atrasada é cancelada.', explicacao: 'Só com <code>concurrencyPolicy: Replace</code>. O padrão deixa as duas rodando.' },
+      { texto: 'O CronJob espera até as 10h07 para iniciar o segundo Job.', explicacao: 'Às 10h05 começa outro Job porque a política padrão é <code>Allow</code>. Com <code>Forbid</code>, o CronJob pularia esse horário enquanto o primeiro Job estivesse ativo.' },
+      { texto: 'Começa outro Job às 10h05 e os dois rodam juntos até as 10h07.', certa: true, explicacao: 'Sem definir o campo, vale <code>Allow</code>. O Job das 10h05 começa no horário e o das 10h00 pode terminar normalmente.' },
+      { texto: 'O CronJob interrompe o primeiro Job para iniciar o segundo às 10h05.', explicacao: 'Interromper o Job anterior é o comportamento de <code>Replace</code>. Com o padrão <code>Allow</code>, o primeiro continua e o segundo começa às 10h05.' },
     ],
   }),
   novoQuiz('n5-coleta-agora', {
     id: 'n5-quiz-fuso',
-    titulo: 'Quiz: 3h de onde?',
+    titulo: 'Quiz: qual fuso o CronJob usa?',
+    referencia: 'timezone',
     vidaReal: 'A coleta segue o relógio da administração, não o seu: se a administração acerta o relógio por Greenwich, as 3h dela são meia-noite em Brasília.',
     limite: 'No condomínio, todo mundo vive no mesmo fuso. Um cluster na nuvem quase sempre usa UTC, esteja onde estiver.',
     pergunta: `
       <p>O CronJob <code>backup</code> tem <code>schedule: "0 3 * * *"</code>, sem <code>timeZone</code>. O controller manager
          usa UTC, e a empresa segue o horário de Brasília (UTC−3). A que horas de Brasília o backup roda?</p>`,
     alternativas: [
-      { texto: 'Às 3h.', explicacao: 'Seria assim se o controller manager usasse o horário de Brasília. Ele usa UTC.' },
-      { texto: 'Às 6h.', explicacao: 'A conta é ao contrário: Brasília está 3 horas atrás do UTC, não na frente.' },
-      { texto: 'Depende do fuso do computador de quem aplicou o YAML.', explicacao: 'O kubectl não manda fuso nenhum: o horário é lido pelo controller manager, no cluster.' },
-      { texto: 'À meia-noite.', certa: true, explicacao: 'Isso: sem <code>spec.timeZone</code>, vale o fuso do controller manager (quase sempre UTC), e 3h em UTC é meia-noite em Brasília. Para 3h daqui: <code>timeZone: America/Sao_Paulo</code>.' },
+      { texto: 'Às 3h.', explicacao: 'O horário é 3h no fuso do controller manager, UTC neste cenário. Em Brasília, 3h menos 3 horas dá meia-noite.' },
+      { texto: 'Às 6h.', explicacao: 'O sinal em UTC−3 indica que Brasília está três horas atrás. Subtraia 3 horas de 03:00 UTC para chegar a 00:00.' },
+      { texto: 'Depende do fuso do computador de quem aplicou o YAML.', explicacao: 'O controller manager interpreta o agendamento no cluster. Aqui ele usa UTC, então 03:00 UTC corresponde a 00:00 em Brasília.' },
+      { texto: 'À meia-noite.', certa: true, explicacao: '03:00 UTC menos 3 horas dá 00:00. Para que o mesmo horário no agendamento signifique 03:00 em Brasília, defina <code>spec.timeZone: America/Sao_Paulo</code>.' },
     ],
   }),
 

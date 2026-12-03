@@ -171,6 +171,19 @@ spec:
         <li><code>0 3 * * *</code>: todo dia às 3h;</li>
         <li><code>0 7 * * 2</code>: toda terça às 7h (domingo é 0).</li>
       </ul>
+      <p>O campo <code>spec.timeZone</code> define o fuso de <code>schedule</code>. Sem ele, vale o fuso do
+         <code>kube-controller-manager</code>. Para que <code>0 3 * * *</code> signifique 3h em Brasília, use
+         <code>timeZone: America/Sao_Paulo</code>.</p>
+      <h2>Quando uma execução ainda está rodando</h2>
+      <p>Um Job começa às 10h00 e demora 7 minutos. Às 10h05, <code>spec.concurrencyPolicy</code> decide o que o mesmo
+         CronJob faz:</p>
+      <ul>
+        <li><code>Allow</code> (padrão): inicia outro Job. Os dois rodam juntos até o primeiro terminar.</li>
+        <li><code>Forbid</code>: deixa o primeiro rodar e pula a nova execução naquele horário.</li>
+        <li><code>Replace</code>: interrompe o primeiro Job e inicia o novo.</li>
+      </ul>
+      <p>Se duas execuções gravam no mesmo arquivo, escolher <code>Forbid</code> evita que os Jobs agendados por esse
+         CronJob escrevam juntos. Consulte as opções no terminal com <code>kubectl explain cronjob.spec.concurrencyPolicy</code>.</p>
       <p>Para testar sem esperar o horário: <code>kubectl create job teste --from=cronjob/NOME</code>. O CronJob guarda os
          últimos Jobs (3 que deram certo e 1 que falhou, por padrão) e apaga os mais velhos.</p>`,
   }),
@@ -306,7 +319,7 @@ spec:
     limite: 'O caminhão sai no horário mesmo que a coleta anterior ainda não tenha acabado (a não ser que a regra diga Forbid).',
     enunciado: `
       <p>Crie o CronJob <code>limpeza</code> que roda <b>a cada 5 minutos</b> (o trabalho já está no arquivo).</p>`,
-    comoSaber: '<code>kubectl get cronjob</code> mostra o horário; depois de 5 minutos, <code>kubectl get jobs</code> mostra o primeiro Job.',
+    comoSaber: 'Depois de <b>Aplicar</b>, <code>kubectl get cronjob</code> mostra o horário. Use <b>+30s</b> dez vezes para avançar 5 minutos no simulador e rode <code>kubectl get jobs</code> para ver o primeiro Job.',
     dica: 'O schedule no formato do cron: minuto hora dia mês dia-da-semana. "A cada 5" é */5.',
     manual: ['cronjob.spec.schedule'],
     inicial: { 'limpeza.yaml': cron('# quando?') },

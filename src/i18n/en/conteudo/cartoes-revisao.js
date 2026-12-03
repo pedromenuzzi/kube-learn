@@ -368,6 +368,22 @@ export default {
       ["DaemonSet", "A DaemonSet keeps a Pod on each eligible node. It does not schedule backups for particular times."],
     ],
   },
+  "concurrencypolicy": {
+    pergunta: "A backup is still writing when the next scheduled run is due. You want the active backup to finish and skip that scheduled time. Which policy fits?",
+    opcoes: [
+      ["concurrencyPolicy: Forbid", "Forbid leaves the active Job running and prevents the same CronJob from starting another at that scheduled time."],
+      ["concurrencyPolicy: Allow", "Allow is the default. The second Job starts on schedule, so both may write at the same time."],
+      ["concurrencyPolicy: Replace", "Replace stops the active Job to start the new one. Here the active backup needs to finish."],
+    ],
+  },
+  "timezone": {
+    pergunta: "The controller manager uses UTC. The backup should run at 3 a.m. in Brasília with schedule 0 3 * * *. Which setting fits?",
+    opcoes: [
+      ["timeZone: America/Sao_Paulo", "With this time zone, the CronJob interprets 3 a.m. in Brasília time."],
+      ["timeZone: Etc/UTC", "With this time zone, the scheduled Job starts at 3 a.m. UTC, which is midnight in Brasília."],
+      ["Omit timeZone from the manifest", "Without timeZone, the CronJob uses the controller manager’s local time zone. Here that is still UTC."],
+    ],
+  },
   "init-container": {
     pergunta: "Before the app starts, the Pod must download a file and finish that preparation successfully. Where should the step go?",
     opcoes: [

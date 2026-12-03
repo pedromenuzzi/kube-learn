@@ -9,6 +9,23 @@ const placar = (page, nome) => expect(page.locator('.placar-topo')).toHaveAccess
 const alternativaCerta = (id) => ITENS.find((i) => i.id === id).alternativas.findIndex((a) => a.certa);
 const ordem = (page) => page.locator('.ex-janelas > .coluna').evaluateAll((cols) => cols.map((c) => [...c.querySelectorAll(':scope > .janela')].map((j) => j.dataset.janela)));
 
+test('quiz de CronJob: consultar e voltar mantém a seleção e o retorno da tentativa', async ({ page }) => {
+  await page.goto('#/ex/n5-quiz-coleta-atrasada');
+  const errada = page.getByRole('radio', { name: 'O CronJob espera até as 10h07 para iniciar o segundo Job.' });
+  await errada.check();
+  await page.getByRole('button', { name: 'Responder' }).click();
+  await expect(page.locator('.quiz-retorno')).toContainText('a política padrão é Allow');
+  await page.getByRole('link', { name: 'Consultar no Glossário' }).press('Enter');
+  await expect(page.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('concurrencyPolicy');
+  await expect(page.locator('.consulta-glossario code')).toHaveText('kubectl explain cronjob.spec.concurrencyPolicy');
+  await page.getByRole('link', { name: 'Voltar ao quiz' }).press('Enter');
+  await expect(errada).toBeChecked();
+  await expect(page.locator('.quiz-retorno')).toContainText('a política padrão é Allow');
+  await page.getByRole('radio', { name: 'Começa outro Job às 10h05 e os dois rodam juntos até as 10h07.' }).check();
+  await page.getByRole('button', { name: 'Responder' }).click();
+  await expect(page.locator('.quiz-retorno')).toContainText('Certo! +5 XP.');
+});
+
 test('Na vida real mostra só a comparação na lição e na missão', async ({ page }) => {
   const licao = ITENS.find((i) => i.id === 'n0-por-que-orquestrar');
   await page.goto(`#/ex/${licao.id}`);

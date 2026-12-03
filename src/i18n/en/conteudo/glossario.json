@@ -325,8 +325,22 @@
     "termo": "CronJob",
     "definicao": "Creates a Job at scheduled times (cron syntax).",
     "vidaReal": "Trash pickup every Tuesday at 7 a.m.",
-    "limite": "The time is the cluster’s clock (usually UTC), not yours: for another time zone, set timeZone (e.g. America/Sao_Paulo).",
+    "limite": "Without timeZone, the schedule uses the local time zone of the kube-controller-manager.",
     "exemplo": "schedule: \"0 7 * * 2\""
+  },
+  "concurrencypolicy": {
+    "termo": "concurrencyPolicy",
+    "definicao": "Decides what to do when the next scheduled time arrives and a Job from the same CronJob is still active. Allow (the default) runs both, Forbid skips the new run at that time, and Replace stops the earlier Job to start a new one.",
+    "vidaReal": "If a team is still in a room when the next booking starts, both teams can share it, the next team can miss its slot, or the next team can take over the room.",
+    "limite": "The policy applies to Jobs scheduled by the same CronJob. Jobs from different CronJobs can run at the same time.",
+    "exemplo": "concurrencyPolicy: Forbid"
+  },
+  "timezone": {
+    "termo": "timeZone",
+    "definicao": "The time zone used to interpret a CronJob schedule. Without spec.timeZone, the kube-controller-manager uses its own local time zone. To schedule 3 a.m. in Brasília, use schedule: \"0 3 * * *\" with the time zone below.",
+    "vidaReal": "A meeting set for 3 a.m. needs to say which clock to use.",
+    "limite": "Use a time zone name such as America/Sao_Paulo. Kubernetes uses the name to interpret future runs.",
+    "exemplo": "timeZone: America/Sao_Paulo"
   },
   "init-container": {
     "termo": "Init container",

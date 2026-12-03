@@ -122,7 +122,7 @@
   },
   "n3-nodeport": {
     "titulo": "The intercom at each building",
-    "enunciado": "\n      <p>Create the <code>loja</code> Service of type <b>NodePort</b> (port 80 → 8080 on the pods) with\n         <code>nodePort: 30080</code>. Then test from <b>your computer</b>: find a node’s IP with\n         <code>kubectl get nodes -o wide</code> and run <code>curl http://NODE-IP:30080</code> (without kubectl).</p>",
+    "enunciado": "<p>Create the <code>loja</code> Service of type <b>NodePort</b> (port 80 → 8080 on the pods) with <code>nodePort: 30080</code>. After applying the file, run <code>kubectl get nodes -o wide</code>. In the simulator, use a node’s <code>INTERNAL-IP</code> in <code>curl http://NODE-IP:30080</code>.</p>",
     "dica": "spec.type: NodePort and, in ports, nodePort: 30080.",
     "vidaReal": "A numbered intercom at the door of every building: from any building, 30080 calls loja.",
     "limite": "The ports are high (30000–32767) and stay open on every node: fine for a lab, hard to remember and to protect.",
@@ -137,7 +137,7 @@
   },
   "n3-loadbalancer": {
     "titulo": "The street-side front gate",
-    "enunciado": "\n      <p>Expose loja with a <b>LoadBalancer</b> Service (port 80 → 8080), wait for the <code>EXTERNAL-IP</code> to show up\n         (<code>kubectl get svc -w</code>) and test from your computer with <code>curl</code>. What is the external IP?</p>",
+    "enunciado": "<p>Expose the store with a <b>LoadBalancer</b> Service (port 80 → 8080). Use <b>+30s</b> if the <code>EXTERNAL-IP</code> is pending in <code>kubectl get svc loja</code>. Test the address with <code>curl</code> and enter the IP from the <code>EXTERNAL-IP</code> column.</p>",
     "dica": "kubectl expose deployment loja --type=LoadBalancer --port=80 --target-port=8080",
     "vidaReal": "A front gate on the street just for loja, with its own address.",
     "limite": "In the cloud, each LoadBalancer is a resource billed separately; with many Services, an Ingress or a Gateway comes out cheaper.",

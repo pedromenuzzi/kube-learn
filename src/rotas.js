@@ -9,7 +9,7 @@ export const ROTAS = {
   '/oficina': { titulo: 'Oficina do kubectl' },
   '/plantao': { titulo: 'Plantão do dia' },
   '/diario': { titulo: 'Diário de bordo' },
-  '/glossario': { titulo: 'Glossário' },
+  '/glossario': { titulo: 'Glossário', parametroOpcional: true },
   '/revisao': { titulo: 'Revisão do dia' },
   '/certificado': { titulo: 'Certificado' },
   '/privacidade': { titulo: 'Privacidade' },
@@ -22,7 +22,7 @@ export function resolverRota(hash) {
   const rota = ROTAS[caminho];
   if (!rota) return null;
   const parametro = partes.slice(1).join('/') || null;
-  if (Boolean(rota.comParametro) !== Boolean(parametro)) return null;
+  if (!rota.parametroOpcional && Boolean(rota.comParametro) !== Boolean(parametro)) return null;
   try {
     return { caminho, parametro: parametro && decodeURIComponent(parametro), titulo: rota.titulo };
   } catch {

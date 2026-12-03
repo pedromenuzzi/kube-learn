@@ -104,7 +104,7 @@ const PAGINAS = {
   '/oficina': paginaOficina,
   '/plantao': paginaPlantao,
   '/diario': paginaDiario,
-  '/glossario': () => import('./ui/glossario.js').then((m) => m.paginaGlossario()),
+  '/glossario': (referencia) => import('./ui/glossario.js').then((m) => m.paginaGlossario(referencia)),
   '/revisao': (_, opcoes) => import('./ui/revisao.js').then((m) => m.paginaRevisao(_, opcoes)),
   '/certificado': paginaCertificado,
   '/privacidade': paginaPrivacidade,

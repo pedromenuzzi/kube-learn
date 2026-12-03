@@ -77,8 +77,11 @@ function cartaoConsulta(g) {
 let texto = '';
 let nivel = '';
 
-export async function paginaGlossario() {
-  const { GLOSSARIO } = await import('../conteudo/index.js');
+export async function paginaGlossario(referencia) {
+  const { GLOSSARIO, acharItem } = await import('../conteudo/index.js');
+  const [termoPedido, origem] = referencia?.split('/') ?? [];
+  const quiz = acharItem(origem);
+  const voltar = quiz?.tipo === 'quiz' && quiz.referencia === termoPedido;
   return (main) => {
     const termos = GLOSSARIO.map((g) => ({
       ...g,
@@ -99,6 +102,7 @@ export async function paginaGlossario() {
     });
     const niveis = NIVEIS.filter((n) => termos.some((g) => g.nivel === n.numero));
     main.innerHTML = `
+      ${voltar ? `<p class="migalhas"><a href="#/ex/${escapar(quiz.id)}">${icone('voltar')} ${t('Voltar ao quiz')}</a></p>` : ''}
       <p class="sobretitulo">${t('Referência')}</p>
       <h1 class="pixel">${t('Glossário')}</h1>
       <p>${t('Busque um conceito, um comando ou um sintoma do Kubernetes.')}</p>
@@ -124,28 +128,32 @@ export async function paginaGlossario() {
     const total = main.querySelector('#glossario-total');
     const resultados = main.querySelector('#glossario-resultados');
     const atalhos = main.querySelector('.glossario-atalhos');
-    busca.value = texto;
-    assunto.value = nivel;
+    busca.value = referencia ? porId.get(termoPedido)?.termo ?? termoPedido : texto;
+    assunto.value = referencia ? '' : nivel;
 
     const mostrar = () => {
-      texto = busca.value;
-      nivel = assunto.value;
-      const frase = normalizar(texto);
+      const consulta = busca.value;
+      const filtro = assunto.value;
+      if (!referencia) {
+        texto = consulta;
+        nivel = filtro;
+      }
+      const frase = normalizar(consulta);
       const todas = frase.split(' ').filter(Boolean);
       const relevantes = todas.filter((x) => !PALAVRAS_COMUNS.has(x));
       const tokens = [...new Set(relevantes.length ? relevantes : todas)];
-      const encontrados = filtrar(frase || nivel ? [...consultas, ...termos] : termos, { frase, tokens }, nivel);
+      const encontrados = filtrar(frase || filtro ? [...consultas, ...termos] : termos, { frase, tokens }, filtro);
       const achados = encontrados.filter((g) => !g.comando);
       const guias = encontrados.filter((g) => g.comando);
-      limpar.hidden = !texto && !nivel;
-      atalhos.hidden = Boolean(frase || nivel);
+      limpar.hidden = !consulta && !filtro;
+      atalhos.hidden = Boolean(frase || filtro);
       const contagens = [];
       if (guias.length) contagens.push(t(guias.length === 1 ? '{n} guia' : '{n} guias', { n: guias.length }));
       if (achados.length || !guias.length) contagens.push(t(achados.length === 1 ? '{n} termo' : '{n} termos', { n: achados.length }));
       total.textContent = contagens.join(' · ');
       if (!achados.length && !guias.length) {
         resultados.innerHTML = `<p>${t('Nenhum resultado. Tente um termo, um comando curto ou o nome do erro.')}</p>
-          ${nivel ? `<button type="button" data-todos>${t('Buscar em todos os assuntos')}</button>` : ''}`;
+          ${filtro ? `<button type="button" data-todos>${t('Buscar em todos os assuntos')}</button>` : ''}`;
         return;
       }
       const lista = (titulo, html) => `<section class="grupo-glossario"><h2 tabindex="-1">${titulo}</h2><div class="grade-termos">${html}</div></section>`;

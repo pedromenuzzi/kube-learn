@@ -132,6 +132,42 @@ test('glossário: busca por tarefa, copia o comando e conserva a consulta na tro
   await expect(guia.locator('code')).toHaveText('kubectl logs web --previous');
 });
 
+test('glossário: encontra o campo de CronJob por nome e pela dúvida do aluno', async ({ page }) => {
+  await page.goto('#/glossario');
+  const busca = page.getByRole('searchbox', { name: 'Buscar' });
+  await busca.fill('concurrencyPolicy');
+  await expect(page.locator('#termo-concurrencypolicy')).toContainText(/Allow.*Forbid.*Replace/);
+  await busca.fill('e se o próximo Job começar antes de o anterior terminar?');
+  await expect(page.locator('.consulta-glossario code')).toHaveText('kubectl explain cronjob.spec.concurrencyPolicy');
+  await busca.fill('timeZone');
+  await expect(page.locator('.consulta-glossario code')).toHaveText('kubectl explain cronjob.spec.timeZone');
+});
+
+test('trilha: o salto por teclado abre o nível 5 sem passar pelos cartões dos níveis anteriores', async ({ page }) => {
+  const ids = NIVEIS.slice(0, 5).flatMap((n) => {
+    const missoes = n.itens.filter(contaNaPorcentagem);
+    return missoes.slice(0, Math.ceil(missoes.length * 0.7)).map((i) => i.id);
+  });
+  await page.addInitScript((progresso) => localStorage.setItem('kube-learn:progresso', JSON.stringify(progresso)),
+    Object.fromEntries(ids.map((id) => [id, { status: 'resolvido', em: '2026-12-03' }])));
+  await page.goto('#/trilha');
+  const selecionar = page.getByRole('combobox', { name: 'Ir para um nível' });
+  for (let i = 0; i < 22 && !await selecionar.evaluate((el) => el === document.activeElement); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(selecionar).toBeFocused();
+  await page.keyboard.press('5');
+  await expect(selecionar).toHaveValue('5');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Ver nível' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#nivel-5 summary')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#nivel-5 a[href="#/ex/n5-licao-jobs"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/ex\/n5-licao-jobs$/);
+});
+
 test('preferências: tema e tamanho do texto ficam salvos', async ({ page }) => {
   await page.goto('#/');
   await page.getByRole('button', { name: 'Acessibilidade' }).click();

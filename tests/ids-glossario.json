@@ -46,6 +46,8 @@
  "daemonset",
  "job",
  "cronjob",
+ "concurrencypolicy",
+ "timezone",
  "init-container",
  "sidecar-nativo",
  "backofflimit",

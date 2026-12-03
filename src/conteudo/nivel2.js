@@ -314,7 +314,7 @@ export const NIVEL2 = [
          <code>kubectl get pods</code> e o <code>kubectl logs ... --previous</code>), mas os 3 pods antigos seguram as pontas,
          graças ao rolling update.</p>
       <p>Volte para a versão anterior.</p>`,
-    comoSaber: 'Os 3 pods da loja voltam a ser da 1.0, sem nenhum em CrashLoopBackOff.',
+    comoSaber: 'A mensagem <code>rolled back</code> confirma que a troca foi solicitada, mesmo se a saída trouxer um aviso sobre <code>last-applied-configuration</code>. Use <code>kubectl rollout status deployment/loja</code> e <b>+30s</b> para acompanhar. No fim, os 3 pods da versão 1.0 devem estar prontos.',
     dica: 'kubectl rollout undo deployment/...',
     solucaoTerminal: ['kubectl rollout undo deployment/loja'],
     testes: noCluster('a loja voltou para a 1.0', [
@@ -334,7 +334,7 @@ export const NIVEL2 = [
     enunciado: `
       <p>A loja já passou por três versões. O cliente reclamou da atual e a anterior também tem problema. Veja o histórico
          e volte para a revisão da <b>abertura da loja</b>.</p>`,
-    comoSaber: 'Os pods voltam para <code>kubelearn/loja:1.0</code>.',
+    comoSaber: 'Use <code>kubectl rollout status deployment/loja</code> e <b>+30s</b> para acompanhar. No fim, os 3 pods devem estar prontos com a imagem <code>kubelearn/loja:1.0</code>.',
     dica: 'kubectl rollout history ... e kubectl rollout undo ... --to-revision=N',
     solucaoTerminal: ['kubectl rollout history deployment/loja', 'kubectl rollout undo deployment/loja --to-revision=1'],
     testes: noCluster('a loja voltou para a abertura', [

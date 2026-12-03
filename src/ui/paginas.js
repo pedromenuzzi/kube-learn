@@ -247,12 +247,29 @@ export function paginaTrilha() {
           <aside class="trilha-lateral" aria-label="${t('Seu navio')}">
             <canvas class="navio" aria-hidden="true"></canvas>
             ${continuar(j)}
+            <form class="trilha-salto">
+              <label for="trilha-nivel">${t('Ir para um nível')}</label>
+              <select id="trilha-nivel" required>
+                <option value="">${t('Escolha o nível')}</option>
+                ${j.niveis.map((n) => `<option value="${n.numero}">${n.numero} · ${escapar(n.titulo)}</option>`).join('')}
+              </select>
+              <button type="submit" class="botao-secundario">${t('Ver nível')}</button>
+            </form>
             <p class="atalhos"><a href="#/revisao">${icone('cartas')} ${t('Revisão do dia')}</a> <a href="#/certificado">${icone('lacre')} ${t('Seus lacres')}</a> <a href="#/oficina">${icone('raio')} ${t('Oficina do kubectl')}</a> <a href="#/diario">${icone('livro')} ${t('Diário de bordo')}</a></p>
           </aside>
           <ol class="niveis">${j.niveis.map((n, i) => nivel(n, j.niveis.slice(i + 1).find((outro) => !outro.emObra))).join('')}
           </ol>
         </div>
       </div>`;
+    const seletor = main.querySelector('#trilha-nivel');
+    seletor.form.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      const alvo = main.querySelector(`#nivel-${seletor.value}`);
+      const detalhes = alvo.querySelector('details');
+      detalhes.open = true;
+      detalhes.querySelector('summary').focus({ preventScroll: true });
+      alvo.scrollIntoView({ block: 'start' });
+    });
     const parar = desenharNavio(main.querySelector('canvas'), j);
     const atual = j.proximo ? main.querySelector(`#nivel-${j.proximo.nivel}`) : null;
     if (atual && atual.getBoundingClientRect().top > innerHeight * 0.6) atual.scrollIntoView({ block: 'start' });

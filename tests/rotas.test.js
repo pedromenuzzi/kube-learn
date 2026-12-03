@@ -10,6 +10,7 @@ describe('resolverRota', () => {
   it('rotas simples', () => {
     expect(resolverRota('#/trilha')).toMatchObject({ caminho: '/trilha', titulo: 'Trilha' });
     expect(resolverRota('#/glossario/')).toMatchObject({ caminho: '/glossario' });
+    expect(resolverRota('#/glossario/concurrencypolicy/n5-quiz-coleta-atrasada')).toMatchObject({ caminho: '/glossario', parametro: 'concurrencypolicy/n5-quiz-coleta-atrasada' });
   });
 
   it('exercício exige o id', () => {

@@ -244,46 +244,46 @@
     ]
   },
   "n5-quiz-coleta-atrasada": {
-    "titulo": "Quiz: the late pickup",
-    "enunciado": "<p>The <code>limpeza</code> (cleanup) job runs every 5 minutes. Today, one run took 7 minutes. What happens when the next one is due?</p>",
+    "titulo": "Quiz: two Jobs from the same CronJob",
+    "enunciado": "<p>The <code>limpeza</code> CronJob runs every 5 minutes. The 10:00 Job runs until 10:07 and the manifest omits <code>concurrencyPolicy</code>. What happens at 10:05?</p>",
     "vidaReal": "The 7:05 truck leaves even if the 7:00 one is still out: two trucks on the same block.",
     "limite": "Two trucks at once just snarl traffic; two Jobs at once can corrupt data (two backups writing the same file). For those, Forbid.",
     "alternativas": [
       {
-        "texto": "The CronJob waits for the late run to finish and only then starts the next one.",
-        "explicacao": "It never waits. With <code>concurrencyPolicy: Forbid</code>, it skips the new run."
+        "texto": "The CronJob waits until 10:07 to start the second Job.",
+        "explicacao": "A second Job starts at 10:05 because the default policy is <code>Allow</code>. With <code>Forbid</code>, the CronJob would skip that scheduled time while the first Job was active."
       },
       {
-        "texto": "Another run starts, at the same time as the late one.",
-        "explicacao": "Right: the default (<code>concurrencyPolicy: Allow</code>) lets both run together. <code>Forbid</code> skips the new one; <code>Replace</code> stops the old one and starts the new one."
+        "texto": "A second Job starts at 10:05 and both run together until 10:07.",
+        "explicacao": "When the field is omitted, the policy is <code>Allow</code>. The 10:05 Job starts on time and the 10:00 Job can finish as usual."
       },
       {
-        "texto": "The late run is canceled.",
-        "explicacao": "Only with <code>concurrencyPolicy: Replace</code>. The default leaves both running."
+        "texto": "The CronJob stops the first Job to start the second one at 10:05.",
+        "explicacao": "Stopping the previous Job is what <code>Replace</code> does. With the default <code>Allow</code>, the first Job continues and the second starts at 10:05."
       }
     ]
   },
   "n5-quiz-fuso": {
-    "titulo": "Quiz: 3 a.m. where?",
+    "titulo": "Quiz: which time zone does the CronJob use?",
     "enunciado": "<p>The <code>backup</code> CronJob has <code>schedule: \"0 3 * * *\"</code> and no <code>timeZone</code>. The controller manager uses UTC, and the company operates on Brasília time (UTC−3). At what time in Brasília does the backup run?</p>",
     "vidaReal": "The pickup follows the management office’s clock, not yours: if the office sets its clock by Greenwich, its 3 a.m. is midnight in Brasília.",
     "limite": "In the condo, everyone lives in the same time zone. A cloud cluster almost always uses UTC, wherever it is.",
     "alternativas": [
       {
         "texto": "At 3 a.m.",
-        "explicacao": "That would be the case if the controller manager used Brasília time. It uses UTC."
+        "explicacao": "It runs at 3 a.m. in the controller manager’s time zone, which is UTC in this scenario. In Brasília, 3 a.m. minus three hours is midnight."
       },
       {
         "texto": "At 6 a.m.",
-        "explicacao": "The math goes the other way: Brasília is 3 hours behind UTC, not ahead."
+        "explicacao": "The minus sign in UTC−3 means Brasília is three hours behind. Subtract three hours from 03:00 UTC to get 00:00."
       },
       {
         "texto": "It depends on the time zone of the computer of whoever applied the YAML.",
-        "explicacao": "kubectl doesn’t send any time zone: the schedule is read by the controller manager, in the cluster."
+        "explicacao": "The controller manager reads the schedule inside the cluster. It uses UTC here, so 03:00 UTC is 00:00 in Brasília."
       },
       {
         "texto": "At midnight.",
-        "explicacao": "Right: without <code>spec.timeZone</code>, the controller manager’s time zone applies (almost always UTC), and 3 a.m. UTC is midnight in Brasília. For 3 a.m. local time: <code>timeZone: America/Sao_Paulo</code>."
+        "explicacao": "03:00 UTC minus three hours is 00:00. To make the same schedule mean 03:00 in Brasília, set <code>spec.timeZone: America/Sao_Paulo</code>."
       }
     ]
   },
