@@ -26,7 +26,7 @@
   },
   "n7-etiqueta-no-predio": {
     "titulo": "A label on the building",
-    "enunciado": "\n      <p>The <code>busca</code> (search) pod is <b>Pending</b>. Find the reason (<code>kubectl describe pod NAME</code>, in the Events)\n         and, <b>from the terminal</b>, put the label it asks for on <code>node-1</code>.</p>",
+    "enunciado": "<p>The <code>busca</code> pod is <b>Pending</b>. In <code>kubectl describe pod NAME</code>, look at Events to see why scheduling failed. Find the required label key and value in <code>Node-Selectors</code>. Add that label to <code>node-1</code>.</p>",
     "dica": "kubectl label node node-1 disco=ssd",
     "vidaReal": "The search engine only accepts a building with a fast disk. node-1 has an SSD, but nobody put the label on the door.",
     "limite": "A label is just a label: Kubernetes doesn’t check whether the node really has an SSD. A wrong label sends the pod to the wrong place.",
@@ -152,7 +152,7 @@
   },
   "n7-pdb": {
     "titulo": "At least two elevators",
-    "enunciado": "\n      <p>The 3 <code>loja</code> replicas are on <code>node-1</code>, which is going into maintenance. The PDB left in\n         <code>pdb.yaml</code> should guarantee <b>at least 2 ready</b> during the drain, but it doesn’t protect anyone\n         (check <code>kubectl get pdb</code> after applying).</p>\n      <p>Fix the PDB.</p>",
+    "enunciado": "\n      <p>The 3 <code>loja</code> replicas are on <code>node-1</code>, which is going into maintenance. The PDB left in\n         <code>pdb.yaml</code> should guarantee <b>at least 2 ready</b> during the drain, but it doesn’t protect anyone\n         (check <code>kubectl get pdb</code> after applying).</p>\n      <p>In <code>kubectl describe pdb loja</code>, compare <code>Total</code> (selected pods) with <code>Allowed disruptions</code> (how many can be evicted now). If <code>Total</code> is zero, the PDB selects no pods. Fix the selector.</p>",
     "dica": "The PDB’s selector must match the labels of the loja pods (app: loja).",
     "vidaReal": "Agreed with the management office: during the renovation, at least 2 of the store’s elevators keep running. But the agreement was written with the wrong name.",
     "limite": "The PDB only applies to whoever evicts through the API (drain, node autoscaler). A kubectl delete or a node going down ignores it.",
@@ -165,7 +165,7 @@
         "descricao": "during the drain, the PDB holds the line and loja moves entirely to node-2",
         "msgs": {
           "0": "drain waited for the PDB",
-          "2": "the PDB picks loja’s pods (matchLabels app: loja): an empty selector protects everything and nothing"
+          "2": "the PDB selects the store with matchLabels app: loja. A selector: {} selects all pods in the namespace"
         }
       }
     ]

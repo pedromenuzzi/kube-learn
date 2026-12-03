@@ -181,8 +181,9 @@ export const NIVEL7 = [
     vidaReal: 'O motor de busca só aceita prédio com disco rápido. O node-1 tem SSD, mas ninguém pôs a etiqueta na porta.',
     limite: 'A label é só uma etiqueta: o Kubernetes não confere se o node tem mesmo SSD. Etiqueta errada manda o pod para o lugar errado.',
     enunciado: `
-      <p>O pod da <code>busca</code> está <b>Pending</b>. Descubra o motivo (<code>kubectl describe pod NOME</code>, nos Events)
-         e, <b>pelo terminal</b>, ponha no <code>node-1</code> a label que ele pede.</p>`,
+      <p>O pod da <code>busca</code> está <b>Pending</b>. Em <code>kubectl describe pod NOME</code>, use Events para ver
+         por que o agendamento falhou. Em <code>Node-Selectors</code>, procure a chave e o valor da label exigida.
+         Adicione essa label ao <code>node-1</code>.</p>`,
     comoSaber: 'Em poucos segundos o pod sai de Pending e vai para o node-1.',
     dica: 'kubectl label node node-1 disco=ssd',
     solucaoTerminal: ['kubectl label node node-1 disco=ssd'],
@@ -399,7 +400,9 @@ Cannot evict pod as it would violate the pod's disruption budget.</code></pre>
       <p>As 3 réplicas da <code>loja</code> estão no <code>node-1</code>, que vai para manutenção. O PDB deixado no
          <code>pdb.yaml</code> deveria garantir <b>pelo menos 2 prontas</b> durante o drain, mas não protege ninguém
          (confira <code>kubectl get pdb</code> depois de aplicar).</p>
-      <p>Conserte o PDB.</p>`,
+      <p>Em <code>kubectl describe pdb loja</code>, compare <code>Total</code> (pods selecionados) com
+         <code>Allowed disruptions</code> (quantos podem sair agora). Se <code>Total</code> for zero, o PDB não seleciona
+         nenhum pod. Conserte o seletor.</p>`,
     comoSaber: '<code>kubectl get pdb</code> mostra <code>ALLOWED DISRUPTIONS 1</code> (3 prontas, 2 exigidas).',
     dica: 'O seletor do PDB precisa casar com as labels dos pods da loja (app: loja).',
     manual: ['poddisruptionbudget.spec'],
@@ -410,7 +413,7 @@ Cannot evict pod as it would violate the pod's disruption budget.</code></pre>
       depois('no drain, o PDB segura a fila e a loja muda inteira para o node-2', [
         { saida: "violate the pod's disruption budget", msg: 'o drain esperou o PDB' },
         { pods: 'app=loja', prontos: 3, node: 'node-2' },
-        { objeto: 'pdb/loja', campo: 'spec.selector.matchLabels.app', igual: 'loja', msg: 'o PDB escolhe os pods da loja (matchLabels app: loja): um seletor vazio protege tudo e nada' },
+        { objeto: 'pdb/loja', campo: 'spec.selector.matchLabels.app', igual: 'loja', msg: 'o PDB seleciona a loja com matchLabels app: loja. Um selector: {} seleciona todos os pods do namespace' },
       ], { oculto: true, esperar: '30s', mais: [{ comando: 'kubectl drain node-1 --ignore-daemonsets --timeout=3m' }, { avancar: '30s' }] }),
     ],
     armadilhas: [

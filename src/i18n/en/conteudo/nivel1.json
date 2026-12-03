@@ -71,7 +71,7 @@
   "n1-em-que-node": {
     "titulo": "Which building does the mystery live in?",
     "enunciado": "<p>The <code>misterio</code> pod is running on some node. Find out <b>which one</b> and write the node’s name.</p>",
-    "dica": "-o wide adds the IP and NODE columns. describe shows it too.",
+    "dica": "kubectl get pod misterio -o wide shows the pod for this mission with the IP and NODE columns. describe also shows the node.",
     "vidaReal": "Finding out which building in the condo an apartment is in.",
     "limite": "The scheduler picks the Pod’s node. Level 7 explains how to restrict that choice.",
     "rotuloResposta": "Node name",

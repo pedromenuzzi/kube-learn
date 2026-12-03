@@ -151,7 +151,8 @@ CMD ["node", "server.js"]  # o comando que roda quando o contêiner sobe</code><
         <li>O <code>copias.yaml</code> já tem o primeiro pod, o <code>copia-1</code>. A linha <code>---</code> separa uma planta
             da outra no mesmo arquivo: embaixo de cada <code>---</code>, copie o bloco do <code>copia-1</code> e troque só o
             nome, para <code>copia-2</code> e <code>copia-3</code>.</li>
-        <li>Clique em <b>▶ Aplicar</b> e rode <code>kubectl get pods -o wide</code>: cada pod tem o seu nome e o seu IP.</li>
+        <li>Clique em <b>▶ Aplicar</b> e rode <code>kubectl get pods -o wide</code>. Se algum pod estiver iniciando,
+            use <b>+30s</b> e consulte de novo. Confira o nome e o IP de cada pod.</li>
         <li>Agora <code>kubectl describe pod copia-2</code>: a linha <code>Image:</code> é a mesma do <code>copia-1</code>.</li>
         <li>Para concluir, clique em <b>⬆ Entregar</b>.</li>
       </ol>`,

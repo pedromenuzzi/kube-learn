@@ -379,7 +379,7 @@ export function rodarTeste(item, teste, indice, { arquivos = {}, historico = [],
   }
   ctx.cluster?.ativar(); // os tipos dos CRDs deste cluster
   const regras = ctx.cluster ? teste.regras.map((r) => conferir(r, ctx)) : [{ ok: false, mensagem: t('o cluster do terminal'), detalhe: t('abra o exercício e use o terminal') }];
-  return { descricao: teste.descricao, oculto: !!teste.oculto, ok: regras.every((r) => r.ok), regras };
+  return { descricao: teste.descricao, oculto: !!teste.oculto, noClusterDoAluno: !!teste.noClusterDoAluno, ok: regras.every((r) => r.ok), regras };
 }
 
 /** Roda os testes do item (os ocultos só com `todos`). */

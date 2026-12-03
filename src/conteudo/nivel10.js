@@ -341,7 +341,10 @@ helm list                                   # as releases do namespace</code></p
     dica: 'helm template loja kube-learn/loja --set ingress.enabled=true (cada objeto começa com ---).',
     respostaCerta: '3',
     solucaoTerminal: ['helm template loja kube-learn/loja --set ingress.enabled=true'],
-    testes: noCluster('você leu a planta', [{ comando: '^helm\\s+template\\s', msg: 'você usou o helm template' }, { resposta: /^(3|tr[eê]s)$/ }]),
+    testes: noCluster('você renderizou o chart com Ingress', [
+      { comando: '^helm\\s+template\\b(?=.*\\bkube-learn/loja\\b).*\\s--set(?:=|\\s+)ingress\\.enabled=true(?:\\s|,|$)', msg: 'use helm template com o chart kube-learn/loja e --set ingress.enabled=true' },
+      { resposta: /^(3|tr[eê]s)$/ },
+    ]),
   }),
 
   licao({

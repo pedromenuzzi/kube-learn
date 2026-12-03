@@ -572,7 +572,10 @@ export const NIVEL11 = [
       <p>Cada projeto tem <b>5 etapas</b>. Cada etapa <b>começa dos seus arquivos da etapa anterior</b> (se você fez; senão,
          da solução de referência) e pede uma coisa nova: um conceito, um defeito que um colega deixou para você achar, uma
          decisão. A última etapa de cada projeto é um <b>ticket</b>: só o pedido e os critérios de aceite, sem o passo a passo.
-         Os testes aplicam todos os arquivos num cluster novo, então tudo o que você construiu precisa continuar funcionando.</p>
+         Você recebe os arquivos, mas cada etapa começa com seu próprio cluster. Quando o enunciado pedir para investigar
+         um recurso do editor, use <b>Aplicar</b> primeiro. Nas etapas de Helm, siga os comandos do enunciado.</p>
+      <p>Os testes de manifesto aplicam todos os arquivos num cluster de teste. Algumas etapas também conferem o cluster
+         do terminal. A aba <b>Testes</b> mostra como cada verificação rodou.</p>
       <ul>
         <li><b>A loja completa</b>: API, Redis, vitrine e a entrada pelo Ingress.</li>
         <li><b>O blog com banco</b>: Secret, StatefulSet com disco e a cópia de segurança.</li>
@@ -609,10 +612,10 @@ export const NIVEL11 = [
         dificuldade: 'medio',
         vidaReal: 'A API ganha uma geladeira (o Redis) para não buscar tudo no estoque toda vez. Só que o ramal da geladeira toca numa sala vazia.',
         limite: 'O Service não confere se o seletor faz sentido: um seletor que não casa com pod nenhum é aceito sem erro, e o ramal fica mudo.',
-        enunciado: `<p>Um colega escreveu o <code>redis.yaml</code> (o Deployment e o Service do Redis). O Redis está de pé, mas o ramal
-                    <code>redis</code> não leva a ninguém. Descubra por quê e conserte. Depois, diga à API onde está o cache: a variável
+        enunciado: `<p>Um colega escreveu o <code>redis.yaml</code> (o Deployment e o Service do Redis). Use <b>Aplicar</b> e <b>+30s</b> para observar o cenário.
+                    O Redis fica de pé, mas o Service <code>redis</code> não encaminha tráfego. Descubra por quê e conserte. Depois, informe à API onde está o cache com a variável
                     <code>REDIS_HOST=redis</code>.</p>`,
-        dica: 'kubectl get endpoints redis mostra <none>: compare o selector do Service com as labels dos pods (kubectl get pods --show-labels). Na API: env: [{ name: REDIS_HOST, value: redis }].',
+        dica: 'kubectl get endpointslices -l kubernetes.io/service-name=redis mostra ENDPOINTS <unset>. Compare o selector do Service com as labels dos pods (kubectl get pods --show-labels). Na API: env: [{ name: REDIS_HOST, value: redis }].',
         novos: { 'redis.yaml': redis('cache') },
         solucao: { 'api.yaml': juntar(api({ redis: true }), svc('api')), 'redis.yaml': redis() },
         testes: [depois('a API sabe onde está o cache, e o ramal leva até ele', [
@@ -626,8 +629,8 @@ export const NIVEL11 = [
         dificuldade: 'medio',
         vidaReal: 'A vitrine (o nginx) mostra a página que está no quadro de avisos (o ConfigMap). Sem o quadro, ela nem abre a porta.',
         limite: 'O kubelet espera o ConfigMap aparecer e tenta de novo sozinho: assim que você o cria, o pod sobe, sem precisar apagar nada.',
-        enunciado: `<p>O <code>vitrine.yaml</code> tem o nginx e o Service <code>vitrine</code>, mas os pods não saem de
-                    <code>ContainerCreating</code>. Descubra o que falta (o <code>kubectl describe pod</code> conta) e conserte: a página
+        enunciado: `<p>Use <b>Aplicar</b> e <b>+30s</b>. O <code>vitrine.yaml</code> descreve o nginx e o Service <code>vitrine</code>, mas os pods não saem de
+                    <code>ContainerCreating</code>. Descubra o que falta com <code>kubectl describe pod</code> e conserte. A página
                     da vitrine tem de dizer <code>Loja do kube-learn</code>.</p>`,
         dica: 'Os eventos do pod dizem: configmap "vitrine-html" not found. Crie esse ConfigMap com a chave index.html: o volume vira a pasta /usr/share/nginx/html, e cada chave vira um arquivo.',
         novos: { 'vitrine.yaml': vitrine() },
@@ -927,10 +930,10 @@ export const NIVEL11 = [
         dificuldade: 'medio',
         vidaReal: 'Um único apartamento com a reforma nova, para ver se alguém reclama antes de reformar o prédio todo. Mas o ramal dele toca em todos os apartamentos da loja.',
         limite: 'Label é etiqueta, não dono: um Service escolhe qualquer pod cujas labels casem com o seletor, venha de que Deployment vier.',
-        enunciado: `<p>O <code>v2.yaml</code> tem a <code>loja-v2</code> (versão 1.1, 1 réplica, <code>versao: v2</code>) e o ramal dela,
-                    o Service <code>loja-v2</code>. Só que quem liga para <code>loja-v2</code> às vezes cai na versão 1.0. Descubra por quê e
+        enunciado: `<p>O <code>v2.yaml</code> tem a <code>loja-v2</code> (versão 1.1, 1 réplica, <code>versao: v2</code>) e o Service
+                    <code>loja-v2</code>. Depois de <b>Aplicar</b> e usar <b>+30s</b>, o Service atende com as duas versões. Descubra por quê e
                     conserte, sem mexer na v1.</p>`,
-        dica: 'kubectl get endpoints loja-v2 mostra 4 pods: o selector app: loja casa com a v1 também. Acrescente versao: v2 ao selector.',
+        dica: 'kubectl get endpointslices -l kubernetes.io/service-name=loja-v2 -o yaml mostra 4 IPs. O selector app: loja casa com a v1 também. Acrescente versao: v2 ao selector.',
         novos: { 'v2.yaml': versaoDaLoja('v2', { replicas: 1, seletor: { app: 'loja' } }) },
         solucao: { 'v1.yaml': versaoDaLoja('v1', { replicas: 3 }), 'v2.yaml': versaoDaLoja('v2', { replicas: 1 }) },
         testes: [depois('cada versão com o seu ramal', [
@@ -1011,7 +1014,7 @@ export const NIVEL11 = [
         dificuldade: 'facil',
         vidaReal: 'O gerente de temporários (o HPA) chama reforço quando os atendentes passam de metade da capacidade. Só que ninguém disse a ele qual é a capacidade de cada um.',
         limite: 'A porcentagem do HPA é sobre o request, não sobre a máquina: um request inventado dá uma porcentagem inventada.',
-        enunciado: `<p>O <code>hpa.yaml</code> já tem as regras do gerente (de 2 a 8 atendentes, alvo de 50% de CPU), mas o
+        enunciado: `<p>Use <b>Aplicar</b> e <b>+30s</b>. O <code>hpa.yaml</code> define de 2 a 8 réplicas, com alvo de 50% de CPU, mas
                     <code>kubectl get hpa</code> mostra <code>cpu: &lt;unknown&gt;/50%</code>. Descubra por quê
                     (<code>kubectl describe hpa loja</code>) e conserte: a loja reserva (<b>requests</b>) 100m de CPU e 64Mi de memória, e
                     pode puxar no máximo (<b>limits</b>) 500m e 128Mi.</p>`,
@@ -1422,6 +1425,7 @@ export const NIVEL11 = [
           'Cada pod de prod reserva <b>100m</b> de CPU e <b>64Mi</b> de memória.',
           'A base não muda: o dev continua com 1 pod da 1.0, amarelo, sem reserva nenhuma.',
         ]),
+        comoSaber: 'Compare os manifestos com <code>kubectl kustomize overlays/prod</code> e <code>kubectl kustomize overlays/dev</code>. Depois de aplicar os dois e esperar os pods, abra <code>kubectl port-forward -n prod-k svc/loja 8080:80</code> e <code>kubectl port-forward -n dev-k svc/loja 8081:80</code>. Use <code>curl localhost:8080</code> e <code>curl localhost:8081</code> para comparar a versão e a cor que cada ambiente serve.',
         dica: 'No overlay de prod: namespace, replicas, images (newTag) e configMapGenerator, como no dev; a reserva entra por um patch (patches) que só o prod aplica.',
         novos: { 'overlays/prod/kustomization.yaml': 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- ../../base\n- namespace.yaml\n', 'overlays/prod/namespace.yaml': NS('prod-k') },
         solucao: { ...VALORES, ...kustomizacao({ prod: true }) },
@@ -1476,6 +1480,7 @@ kind delete cluster --name estudo</code></pre>
             acesso à documentação).</li>
         <li>Monte o seu projeto: pegue uma aplicação sua e escreva os manifestos do zero. É lá que você vê o que aprendeu.</li>
       </ul>
-      <p>Obrigado por embarcar. O navio está carregado. 🚢</p>`,
+      <p>Você chegou à última lição. O certificado é liberado quando todos os níveis têm lacre, com 100% das missões de
+         cada um. <a href="#/certificado">Ver meus lacres e certificado</a>.</p>`,
   }),
 ];

@@ -79,6 +79,7 @@ test('a vistoria exige que o Pod recriado esteja pronto no cluster do terminal',
   await page.getByRole('textbox', { name: 'Editor: painel.yaml' }).fill(item.solucao['painel.yaml']);
   await page.getByRole('button', { name: 'Aplicar' }).click();
   await expect(saida).toContainText('Forbidden');
+  await expect(page.locator('.ex-aviso')).toContainText('O kubectl encontrou um erro ao aplicar');
   await entregar.click();
   await expect(page.locator('.ex-aviso')).toContainText('Veja o que faltou');
   await expect(page.locator('.placar-item.xp')).toHaveText(/^\s*0\s*XP/);
@@ -150,6 +151,65 @@ test('ir ao Glossário e voltar: o cluster, o histórico e o Entregar continuam'
   await expect(terminal(page)).toHaveValue('kubectl scale deployment loja --replicas=5');
   await page.getByRole('button', { name: 'Entregar' }).click();
   await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
+});
+
+test('voltar à missão recupera a saída anterior e informa que o watch parou', async ({ page }) => {
+  await page.goto('#/ex/n6-pronto-para-atender');
+  await digitar(page, 'kubectl get pods -w');
+  const saida = page.locator('.term-saida');
+  await expect(saida).toContainText('kubectl get pods -w');
+  await expect(saida).toContainText(/loja-\S+\s+1\/1\s+Running/);
+  await page.goto('#/glossario');
+  await expect(page.getByRole('heading', { name: 'Glossário' })).toBeVisible();
+  await page.goBack();
+  await expect(saida).toContainText('A observação do terminal parou');
+  await expect(saida).toContainText(/loja-\S+\s+1\/1\s+Running/);
+  await terminal(page).press('ArrowUp');
+  await expect(terminal(page)).toHaveValue('kubectl get pods -w');
+});
+
+test('ao avançar no projeto, os arquivos continuam e Aplicar prepara o cenário novo', async ({ page }) => {
+  const item = ITENS.find((i) => i.id === 'n11-loja-1');
+  await page.goto(`#/ex/${item.id}`);
+  await page.getByRole('textbox', { name: 'Editor: api.yaml' }).fill(`# Minha API do projeto\n${item.solucao['api.yaml']}`);
+  await page.getByRole('button', { name: 'Entregar' }).click();
+  await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
+  await page.getByRole('button', { name: 'Aplicar' }).click();
+  await expect(page.locator('.ex-aviso')).toContainText('Esta missão já está resolvida');
+  await page.locator('.ex-aviso a[href="#/ex/n11-loja-2"]').click();
+  await expect(page.getByRole('textbox', { name: 'Editor: api.yaml' })).toContainText('Minha API do projeto');
+  await expect(page.getByRole('button', { name: 'redis.yaml', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Aplicar' }).click();
+  await page.getByRole('button', { name: '+30s' }).click();
+  await digitar(page, 'kubectl get endpointslices -l kubernetes.io/service-name=redis');
+  await expect(page.locator('.term-saida')).toContainText(/redis-\S+\s+IPv4\s+<unset>\s+<unset>/);
+});
+
+test('contar os objetos do chart exige renderizar com o Ingress ativo', async ({ page }) => {
+  await page.goto('#/ex/n10-template');
+  const entregar = page.getByRole('button', { name: 'Entregar' });
+  await digitar(page, 'helm template loja kube-learn/loja');
+  await page.getByRole('textbox', { name: 'Quantos objetos' }).fill('3');
+  await entregar.click();
+  await expect(page.locator('.ex-aviso')).toContainText('Veja o que faltou');
+  await digitar(page, 'helm template loja kube-learn/loja --set=ingress.enabled=true');
+  await expect(page.locator('.term-saida')).toContainText('kind: Ingress');
+  await entregar.click();
+  await expect(page.locator('.ex-aviso')).toContainText('Missão cumprida');
+});
+
+test('projetos com muitos arquivos mantêm uma linha de abas e o foco ao abrir pelo teclado', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('#/ex/n11-ambientes-5');
+  const arquivos = page.locator('.ex-arquivos-projeto .arquivos');
+  await expect(arquivos).toBeVisible();
+  const medida = await arquivos.evaluate((el) => ({ linhas: new Set([...el.children].map((li) => li.offsetTop)).size, rola: el.scrollWidth > el.clientWidth }));
+  expect(medida).toEqual({ linhas: 1, rola: true });
+  const arquivo = arquivos.getByRole('button', { name: 'overlays/prod/namespace.yaml', exact: true });
+  await arquivo.press('Enter');
+  await expect(arquivo).toBeFocused();
+  await expect(arquivo).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('textbox', { name: 'Editor: overlays/prod/namespace.yaml' })).toContainText('prod-k');
 });
 
 test('recarregar mantém o YAML e explica como recriar os recursos do cluster', async ({ page }) => {

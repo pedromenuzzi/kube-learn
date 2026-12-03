@@ -14,8 +14,7 @@ const loja = ({ versao = '1.0', replicas = 3, extra = '', ns = '' } = {}) => yam
   metadata:
     name: loja
 ${ns ? `    namespace: ${ns}\n` : ''}  spec:
-    replicas: ${replicas}
-    selector:
+${replicas === null ? '' : `    replicas: ${replicas}\n`}    selector:
       matchLabels:
         app: loja
     template:
@@ -208,7 +207,7 @@ export const NIVEL6 = [
       <p>A loja 2.1 (<code>kubelearn/loja:2.1-aquece</code>) aquece o cache por 20 segundos antes de atender. Atualize a
          loja para ela <b>sem nenhum cliente receber erro</b>: um cliente vai pedir <code>http://loja</code> a cada segundo
          durante a troca. A loja responde <code>200</code> em <code>/healthz</code> (porta 8080) quando está pronta.</p>`,
-    comoSaber: 'Durante a troca, <code>kubectl get pods -w</code>: os pods novos ficam <code>0/1</code> por uns 20 segundos.',
+    comoSaber: 'Depois de <b>Aplicar</b>, use <code>kubectl get pods -w</code>. Os pods novos ficam <code>0/1</code> enquanto aquecem. Use <b>+30s</b> para avançar e <code>kubectl rollout status deployment/loja</code> para conferir quando a troca termina.',
     dica: 'Troque a imagem e ponha uma readinessProbe httpGet em /healthz, porta 8080. Sem ela, o pod novo conta como pronto antes de abrir a porta.',
     manual: ['pod.spec.containers.readinessProbe', 'pod.spec.containers.readinessProbe.httpGet'],
     inicial: { 'loja.yaml': loja() },
@@ -273,7 +272,7 @@ export const NIVEL6 = [
     enunciado: `
       <p>A loja 3.0 migra o banco quando sobe (uns 45 segundos). A livenessProbe dela é apertada, e os pods não saem de
          <code>CrashLoopBackOff</code>. Sem afrouxar a liveness, faça a loja subir.</p>`,
-    comoSaber: '<code>kubectl get pods</code>: <code>1/1 Running</code>, com 0 reinícios.',
+    comoSaber: 'Depois de <b>Aplicar</b>, rode <code>kubectl rollout status deployment/loja</code> e use <b>+30s</b> até a troca terminar. Em <code>kubectl get pods</code>, as duas réplicas novas devem mostrar <code>1/1 Running</code> com 0 reinícios.',
     dica: 'Uma startupProbe (httpGet /healthz, porta 8080) com failureThreshold × periodSeconds maior que 45 segundos: enquanto ela não passa, a liveness espera.',
     manual: ['pod.spec.containers.startupProbe'],
     inicial: { 'loja.yaml': PARTIDA6.lenta },
@@ -437,13 +436,21 @@ export const NIVEL6 = [
          (<code>kubectl describe hpa loja</code>) e faça o HPA funcionar.</p>`,
     comoSaber: '<code>kubectl get hpa -w</code>: o alvo deixa de ser <code>&lt;unknown&gt;</code> e as réplicas sobem.',
     dica: 'O HPA calcula a CPU como porcentagem do request: a loja precisa de resources.requests.cpu (100m, por exemplo). Não escreva replicas no Deployment: quem manda nelas agora é o HPA.',
-    inicial: { 'loja.yaml': PARTIDA6.semPedido.replace('    replicas: 2\n', '') },
-    solucao: { 'loja.yaml': loja({ replicas: 2, extra: recursos({ cpu: '100m' }) }).replace('    replicas: 2\n', '') },
-    testes: [depois('o HPA contrata temporários', [
-      { semErros: true },
-      { objeto: 'deployment/loja', campo: 'spec.replicas', regex: '^[3-8]$', msg: 'a loja passou de 2 réplicas' },
-      { objeto: 'hpa/loja', campo: 'status.currentMetrics[0].resource.current.averageUtilization', existe: true, msg: 'o HPA consegue medir a CPU' },
-    ], { esperar: '2m' })],
+    inicial: { 'loja.yaml': loja({ replicas: null }) },
+    solucao: { 'loja.yaml': loja({ replicas: null, extra: recursos({ cpu: '100m' }) }) },
+    testes: [
+      depois('o HPA aumenta o número de réplicas', [
+        { semErros: true },
+        { objeto: 'deployment/loja', campo: 'spec.replicas', regex: '^[3-8]$', msg: 'a loja passou de 2 réplicas' },
+        { objeto: 'hpa/loja', campo: 'status.currentMetrics[0].resource.current.averageUtilization', existe: true, msg: 'o HPA consegue medir a CPU' },
+      ], { esperar: '2m' }),
+      {
+        descricao: 'reaplicar o YAML mantém a escala do HPA',
+        passos: [{ comando: 'kubectl apply -f .' }, { avancar: '2m' }, { comando: 'kubectl apply -f .' }],
+        regras: [{ objeto: 'deployment/loja', campo: 'spec.replicas', regex: '^[3-8]$', msg: 'retire spec.replicas do YAML para o apply preservar a quantidade escolhida pelo HPA' }],
+      },
+    ],
+    armadilhas: [{ descricao: 'reaplicar replicas: 2 ao atualizar o Deployment', arquivos: { 'loja.yaml': loja({ replicas: 2, extra: recursos({ cpu: '100m' }) }) } }],
   }),
 
   problema({

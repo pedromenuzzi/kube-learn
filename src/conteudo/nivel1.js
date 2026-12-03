@@ -204,7 +204,7 @@ web    1/1     Running   0          2m</code></pre>
     limite: 'O scheduler escolhe o node do Pod. No nível 7, você vai ver como restringir essa escolha.',
     enunciado: '<p>O pod <code>misterio</code> está rodando em algum node. Descubra <b>qual</b> e escreva o nome do node.</p>',
     rotuloResposta: 'Nome do node',
-    dica: 'O -o wide acrescenta as colunas IP e NODE. O describe também mostra.',
+    dica: 'kubectl get pod misterio -o wide mostra só o pod da missão, com as colunas IP e NODE. O describe também mostra.',
     respostaCerta: (c) => c.obter('Pod', 'default', 'misterio').spec.nodeName,
     solucaoTerminal: ['kubectl get pod misterio -o wide'],
     testes: noCluster('você achou o node', [

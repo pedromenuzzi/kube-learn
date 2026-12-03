@@ -123,7 +123,7 @@ const medir = (page) => page.evaluate(() => {
 
 /** Responde (ou marca a lição como lida) com o dedo (clique) ou só com o teclado. */
 const responder = async (page, alternativa, teclado) => {
-  const alvo = alternativa ? page.getByRole('radio', { name: alternativa }) : page.locator('.leitura-acoes').getByRole('link', { name: /^Lida · Próxima: / });
+  const alvo = alternativa ? page.getByRole('radio', { name: alternativa }) : page.locator('.leitura-acoes [data-acao=lida]');
   if (!teclado) {
     await (alternativa ? alvo.check() : alvo.click());
     if (alternativa) await page.getByRole('button', { name: 'Responder' }).click();
@@ -184,7 +184,7 @@ test('a lição que abre um nível mostra a faixa inteira e não sai da página'
   await page.addInitScript(() => localStorage.setItem('kube-learn:preferencias', JSON.stringify({ tema: 'claro', texto: '100', movimento: 'reduzido' })));
   // Nível 1 ainda fechado: ler uma lição dele o abre (a trilha abre o nível em que o aluno já mexeu).
   await page.goto('#/ex/n1-licao-condominio');
-  const lida = page.locator('.leitura-acoes').getByRole('link', { name: /^Lida · Próxima: / });
+  const lida = page.locator('.leitura-acoes').getByRole('link', { name: 'Marquei como lida' });
   await lida.click();
   await expect(page.locator('.festa-faixa')).toContainText('Nível 1 desbloqueado');
   await expect(page).toHaveURL(/#\/ex\/n1-licao-condominio$/);

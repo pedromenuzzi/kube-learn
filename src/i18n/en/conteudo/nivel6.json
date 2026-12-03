@@ -23,7 +23,7 @@
     "dica": "Change the image and add a readinessProbe httpGet on /healthz, port 8080. Without it, the new pod counts as ready before it opens the port.",
     "vidaReal": "The new clerk arrives, but is still booting up the computer. Without the question “can you serve yet?”, the front gate already sends customers their way.",
     "limite": "Readiness only protects traffic coming through the Service: anyone talking straight to the pod’s IP skips the building manager.",
-    "comoSaber": "During the switch, <code>kubectl get pods -w</code>: the new pods stay <code>0/1</code> for about 20 seconds.",
+    "comoSaber": "After clicking <b>Apply</b>, run <code>kubectl get pods -w</code>. New pods show <code>0/1</code> while warming up. Use <b>+30s</b> to advance time and <code>kubectl rollout status deployment/loja</code> to confirm the rollout has finished.",
     "testes": [
       {
         "descricao": "the switch to 2.1 with no errors for customers"
@@ -60,7 +60,7 @@
     "dica": "A startupProbe (httpGet /healthz, port 8080) with failureThreshold × periodSeconds greater than 45 seconds: until it passes, the liveness probe waits.",
     "vidaReal": "The building manager knocks 3 times in 15 seconds and, with no answer, breaks the door down. But the move takes 45 seconds: they break in every time, and the move never finishes.",
     "limite": "You could loosen the liveness probe (initialDelaySeconds), but then a real freeze also takes longer to notice.",
-    "comoSaber": "<code>kubectl get pods</code>: <code>1/1 Running</code>, with 0 restarts.",
+    "comoSaber": "After clicking <b>Apply</b>, run <code>kubectl rollout status deployment/loja</code> and use <b>+30s</b> until the rollout finishes. In <code>kubectl get pods</code>, both new replicas should show <code>1/1 Running</code> with 0 restarts.",
     "testes": [
       {
         "descricao": "loja starts without restarting",
@@ -180,10 +180,16 @@
     "comoSaber": "<code>kubectl get hpa -w</code>: the target stops being <code>&lt;unknown&gt;</code> and the replicas go up.",
     "testes": [
       {
-        "descricao": "the HPA hires temps",
+        "descricao": "the HPA adds replicas",
         "msgs": {
           "1": "loja went past 2 replicas",
           "2": "the HPA can measure the CPU"
+        }
+      },
+      {
+        "descricao": "reapplying the YAML keeps the HPA scale",
+        "msgs": {
+          "0": "remove spec.replicas from the YAML so apply keeps the HPA’s chosen replica count"
         }
       }
     ]

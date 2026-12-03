@@ -340,7 +340,7 @@ export const NIVEL9 = [
           <tr><td>CreateContainerConfigError</td><td>describe pod</td><td>ConfigMap/Secret faltando, runAsNonRoot</td></tr>
           <tr><td>Running, 0/1 pronto</td><td>describe pod (Unhealthy, a linha Readiness)</td><td>readinessProbe errada (caminho, porta, atraso)</td></tr>
           <tr><td>Faltam pods (nem chegam a existir)</td><td>describe rs, get events</td><td>cota, LimitRange, Pod Security</td></tr>
-          <tr><td>Service não responde</td><td>get endpoints, describe svc</td><td>seletor (de menos ou de mais), targetPort (número ou nome), ninguém pronto, NetworkPolicy</td></tr>
+          <tr><td>Service não responde</td><td>kubectl get endpointslices -l kubernetes.io/service-name=NOME, kubectl describe svc NOME</td><td>seletor (de menos ou de mais), targetPort (número ou nome), ninguém pronto, NetworkPolicy</td></tr>
           <tr><td>Forbidden</td><td>auth can-i --as</td><td>falta verbo ou recurso na Role</td></tr>
           <tr><td>Terminating que não acaba</td><td>get nodes, get pods -o wide</td><td>o node caiu: o kubelet dele não confirma a saída</td></tr>
         </tbody>
@@ -461,7 +461,7 @@ export const NIVEL9 = [
     tarefa: resolvido('o ramal <code>loja</code> tem os 3 atendentes, e quem liga é atendido (<code>http://loja</code>, do pod <code>cliente</code>).'),
     vidaReal: 'O ramal transfere para a sala chamada "http", e nos apartamentos da loja a sala se chama "web": o ramal não acha a sala e tira o apartamento da lista.',
     limite: 'O Service não reclama do nome que não existe: o pod só fica de fora da lista, quieto. O nome da porta é útil (dá para mudar o número sem mexer no Service), desde que os dois lados usem o mesmo.',
-    dica: 'kubectl get endpoints loja (vazio, com os pods prontos) e kubectl describe svc loja (TargetPort: http). Compare com o name da containerPort no Deployment: os dois precisam ser iguais.',
+    dica: 'kubectl get endpointslices -l kubernetes.io/service-name=loja mostra ENDPOINTS <unset>. Em kubectl describe svc loja, compare TargetPort: http com o name da porta do contêiner no Deployment.',
     extras: [sh('cliente')],
     arquivos: { 'loja.yaml': juntar(loja(3, { ct: porta(8080, 'web') }), svc('loja', { alvo: 'http' })) },
     correcao: { 'loja.yaml': juntar(loja(3, { ct: porta(8080, 'http') }), svc('loja', { alvo: 'http' })) },
@@ -478,7 +478,7 @@ export const NIVEL9 = [
     tarefa: resolvido('toda ligação para o ramal <code>loja</code> (<code>http://loja</code>, do pod <code>cliente</code>) é atendida pela loja.'),
     vidaReal: 'O ramal toca em todo apartamento com a plaquinha "loja" na porta, e alguém pendurou a plaquinha na sala de testes, onde ninguém atende telefone.',
     limite: 'O Service não sabe quem "é" a loja: ele confia nas labels. Qualquer pod com app=loja entra no rodízio, mesmo sem nada ouvindo na porta 8080.',
-    dica: 'kubectl get endpoints loja (quantos endereços, para 3 atendentes?) e kubectl get pods -l app=loja -o wide. Quem está ali que não é da loja? Apague esse pod (ou tire a label dele).',
+    dica: 'kubectl get endpointslices -l kubernetes.io/service-name=loja -o yaml mostra todos os IPs. Compare com kubectl get pods -l app=loja -o wide. Qual pod tem a label da loja sem ser da loja? Corrija esse pod ou retire a label.',
     extras: [sh('cliente'), sh('depuracao', { app: 'loja' })],
     arquivos: { 'loja.yaml': juntar(loja(3), svc('loja', { alvo: 8080 })) },
     solucaoTerminal: ['kubectl delete pod depuracao'],

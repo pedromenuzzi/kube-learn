@@ -67,7 +67,7 @@ const crachaDaAna = yaml`
     name: leitor
     apiGroup: rbac.authorization.k8s.io
 `;
-const leituraComDelete = papelLeitor.replace('    - watch\n', '    - watch\n    - delete\n');
+const leituraComDelete = papelLeitor.replace('  - watch\n', '  - watch\n  - delete\n');
 
 const painel = (completo) => `${completo ? `${yaml`
   apiVersion: v1
@@ -533,6 +533,7 @@ in API group "" in the namespace "default"</code></pre>
       pode('ana', 'delete', 'pods', false, { ns: 'loja' }),
       pode('ana', 'list', 'pods', false, { ns: 'default' }),
     ], { esperar: '5s' })],
+    armadilhas: [{ descricao: 'ligar a Role à Ana sem retirar delete', arquivos: { 'ana.yaml': `${leituraComDelete}---\n${crachaDaAna}` } }],
   }),
 
   problema({

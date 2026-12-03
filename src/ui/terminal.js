@@ -206,10 +206,15 @@ export function criarTerminal(raiz, { executar, completar }) {
     get historico() {
       return historico;
     },
-    /** Põe linhas no histórico (as da visita anterior à mesma missão): ↑ traz a última. */
-    lembrar(linhas) {
-      historico.push(...linhas);
+    /** A saída e os comandos continuam na mesma aba. O watch é encerrado quando a missão é desmontada. */
+    retrato() {
+      return { comandos: [...historico], saida: [...saida.children], observando: !!observador };
+    },
+    lembrar(retrato) {
+      historico.push(...retrato.comandos);
       posicao = historico.length;
+      saida.replaceChildren(...retrato.saida);
+      rolar();
     },
   };
 }

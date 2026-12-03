@@ -66,9 +66,9 @@
     "rotuloResposta": "How many objects",
     "testes": [
       {
-        "descricao": "you read the blueprint",
+        "descricao": "you rendered the chart with Ingress",
         "msgs": {
-          "0": "you used helm template"
+          "0": "use helm template with the kube-learn/loja chart and --set ingress.enabled=true"
         }
       }
     ]

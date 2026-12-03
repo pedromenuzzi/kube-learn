@@ -30,10 +30,10 @@ const consultasDoQuiz = new Map();
  * Um próximo passo só. Lição por ler: um botão que marca como lida e já abre a próxima (sem próxima, só marca).
  * Lição lida: a próxima é o botão principal. Quiz: a próxima é secundária até o acerto, quando vira a principal.
  */
-function acoes(item, proximo, jaFeito) {
+function acoes(item, proximo, jaFeito, abreNivel) {
   if (item.tipo === 'licao' && !jaFeito) {
     return proximo
-      ? `<a class="botao proxima" data-acao="lida" href="#/ex/${proximo.id}">${icone('certo')} ${t('Lida · Próxima: {titulo}', { titulo: escapar(proximo.titulo) })} ${icone('seguir')}</a>`
+      ? `<a class="botao proxima" data-acao="lida" href="#/ex/${proximo.id}">${icone('certo')} ${abreNivel ? t('Marquei como lida') : `${t('Lida · Próxima: {titulo}', { titulo: escapar(proximo.titulo) })} ${icone('seguir')}`}</a>`
       : `<button type="button" class="botao" data-acao="lida">${icone('certo')} ${t('Marquei como lida')}</button>`;
   }
   return proximo ? `<a class="${item.tipo === 'licao' ? 'botao' : 'botao-secundario'} proxima" href="#/ex/${proximo.id}">${proxima(proximo)} ${icone('seguir')}</a>` : '';
@@ -63,6 +63,7 @@ export function montarLeitura(raiz, item) {
   const proximo = proximoDe(item);
   const nivel = NIVEIS[item.nivel];
   const jaFeito = ler(CHAVES.progresso, {})[item.id]?.status === 'resolvido';
+  const abreNivel = nivel && item.tipo === 'licao' && !jaFeito && !jornada().niveis[item.nivel].desbloqueado;
   raiz.innerHTML = `
     <article class="leitura">
       <nav class="migalhas" aria-label="${t('Você está em')}"><a href="#/trilha">${icone('voltar')} ${t('Trilha')}</a>
@@ -86,7 +87,7 @@ export function montarLeitura(raiz, item) {
       <aside class="caixa-vida" aria-label="${t('Na vida real')}"${item.tipo === 'quiz' && !jaFeito ? ' hidden' : ''}>
         <p><b>${t('Na vida real:')}</b> ${escapar(item.vidaReal)}</p>
       </aside>` : ''}
-      <p class="leitura-acoes">${acoes(item, proximo, jaFeito)}</p>
+      <p class="leitura-acoes">${acoes(item, proximo, jaFeito, abreNivel)}</p>
       <p class="leitura-feedback"><button type="button" class="link-botao" data-acao="feedback">${icone('balao')} ${item.tipo === 'quiz' ? t('Conte como foi este quiz') : t('Conte como foi esta lição')}</button></p>
     </article>`;
 

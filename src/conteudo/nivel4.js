@@ -260,6 +260,7 @@ spec:
     enunciado: `
       <p>O <code>loja-config</code> já tem duas chaves (<code>COR</code> e <code>PROMOCAO</code>). Em vez de uma variável
          por chave, traga <b>todas</b> as chaves para o contêiner da loja com <code>envFrom</code>.</p>`,
+    comoSaber: 'Use <b>Aplicar</b> e <b>+30s</b>. Abra <code>kubectl port-forward svc/loja 8080:80</code> e rode <code>curl localhost:8080</code>. A loja responde com <code>"cor":"verde"</code>. Na aba <b>Testes</b>, confira as duas variáveis, <code>COR</code> e <code>PROMOCAO</code>.',
     dica: 'envFrom: - configMapRef: name: loja-config (no mesmo nível de image, dentro do contêiner).',
     manual: ['pod.spec.containers.envFrom'],
     inicial: {

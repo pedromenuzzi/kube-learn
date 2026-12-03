@@ -31,6 +31,7 @@ const SUBCOMANDOS = ['annotate', 'api-resources', 'apply', 'cluster-info', 'conf
 const resumoDosTestes = (ok, total) => (total > 1
   ? (ok === 1 ? t('{ok} de {total} testes passou', { ok, total }) : t('{ok} de {total} testes passaram', { ok, total }))
   : (ok === 1 ? t('{ok} de {total} teste passou', { ok, total }) : t('{ok} de {total} teste passaram', { ok, total })));
+const rotuloDoTeste = (noClusterDoAluno) => noClusterDoAluno ? t('Cluster do terminal') : t('Cluster de teste');
 const COM_TIPO = new Set(['get', 'describe', 'delete', 'label', 'annotate', 'scale', 'explain', 'edit']);
 const ajuda = () => t(`Este terminal entende o kubectl (experimente: kubectl get pods) e alguns comandos simples:
   ls            lista os arquivos do editor
@@ -122,7 +123,7 @@ export function montarExercicio(raiz, item) {
         <button type="button" data-acao="resetar">${icone('reiniciar')}<span class="rotulo">${t('Resetar cluster')}</span></button>
         <button type="button" data-acao="arrumacao" title="${t('Volta as janelas para o lugar e o tamanho de começo')}">${icone('janelas')}<span class="rotulo">${t('Arrumação padrão')}</span></button>
         <button type="button" data-acao="feedback" title="${t('Conte como foi esta missão')}">${icone('balao')}<span class="rotulo">Feedback</span></button>
-        ${comRelogio ? '' : '<span class="relogio" aria-hidden="true"></span>'}
+        ${comRelogio ? '' : `<span class="relogio" title="${t('Relógio simulado do cluster')}"></span>`}
       </div>
       ${retomadaPendente ? `<p class="ex-retomada nota">${icone('reiniciar')}<span>
         ${salvos && estado.atual ? `<b>${t('Seus arquivos salvos estão no editor.')}</b> ` : ''}
@@ -151,7 +152,7 @@ export function montarExercicio(raiz, item) {
     ], t('Sobre a missão'))) },
     ...(temArquivos ? {
       arquivos: { titulo: t('Arquivos'), corpo: corpo(`
-        <div class="ex-arquivos">
+        <div class="ex-arquivos${item.projeto ? ' ex-arquivos-projeto' : ''}">
           <ul class="abas arquivos" aria-label="${t('Arquivos')}"></ul>
           <button type="button" class="mini" data-acao="novo-arquivo" aria-label="${t('Novo arquivo')}">${icone('mais')} ${t('arquivo')}</button>
         </div>
@@ -215,7 +216,7 @@ export function montarExercicio(raiz, item) {
   $('.resposta-aluno')?.addEventListener('submit', (e) => {
     e.preventDefault();
     estado.resposta = e.target.resposta.value;
-    avisar(t('Resposta guardada. Agora clique em Conferir.'));
+    avisar(t('Resposta guardada. Clique em Entregar para concluir. Conferir é opcional.'));
   });
   $('#resposta-aluno')?.addEventListener('input', (e) => { estado.resposta = e.target.value; });
   if (item.vidaReal) {
@@ -263,12 +264,17 @@ export function montarExercicio(raiz, item) {
     });
     desenharArquivos();
     $('.ex-arquivos').addEventListener('click', (e) => {
-      const abrir = e.target.closest('[data-arquivo]')?.dataset.arquivo;
+      const botaoArquivo = e.target.closest('[data-arquivo]');
+      const abrir = botaoArquivo?.dataset.arquivo;
       const apagarNome = e.target.closest('[data-apagar]')?.dataset.apagar;
       if (abrir) {
         estado.atual = abrir;
         editor.trocar(estado.arquivos[abrir], `Editor: ${abrir}`);
-        desenharArquivos();
+        const selecionado = $('.ex-arquivos .arquivo.atual');
+        selecionado?.classList.remove('atual');
+        selecionado?.querySelector('[data-arquivo]').removeAttribute('aria-current');
+        botaoArquivo.closest('.arquivo').classList.add('atual');
+        botaoArquivo.setAttribute('aria-current', 'true');
       } else if (apagarNome && confirm(t('Apagar {arquivo}?', { arquivo: apagarNome }))) {
         delete estado.arquivos[apagarNome];
         estado.atual = Object.keys(estado.arquivos)[0] ?? null;
@@ -390,9 +396,10 @@ export function montarExercicio(raiz, item) {
   }
 
   const terminal = criarTerminal($('#baixo-terminal'), { executar, completar });
-  if (anterior) terminal.lembrar(anterior.historico);
+  if (anterior) terminal.lembrar(anterior.terminal);
   if (anterior && !retomadaPendente) {
     terminal.escrever(t('Seu cluster continua como você deixou (Resetar cluster recomeça).'), 'term-info');
+    if (anterior.terminal.observando) terminal.escrever(t('A observação do terminal parou quando você saiu. Rode o comando de novo para acompanhar.'), 'term-info');
   } else {
     terminal.escrever(`${t('Cluster pronto. Digite help para ajuda.')}${item.terminal ? ` ${t('Nesta missão, use o terminal.')}` : ''}`, 'term-info');
   }
@@ -417,7 +424,7 @@ export function montarExercicio(raiz, item) {
     }
     if (comRelogio) return; // um relógio só na tela: o seu tempo
     const seg = Math.floor((estado.cluster.agora - Date.UTC(2026, 9, 16, 12)) / 1000);
-    $('.relogio').innerHTML = `${icone('relogio')}${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`;
+    $('.relogio').innerHTML = `${icone('relogio')}<span class="relogio-rotulo">${t('Cluster')}</span>${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`;
   };
 
   // ---------- testes ----------
@@ -428,11 +435,14 @@ export function montarExercicio(raiz, item) {
     const total = lista.length;
     const ok = lista.filter((r) => r.ok).length;
     const ocultosNaoRodados = !todos ? item.testes.filter((t) => t.oculto).length : 0;
+    const testeSeparado = lista.some((teste) => !teste.noClusterDoAluno);
+    const mistura = testeSeparado && lista.some((teste) => teste.noClusterDoAluno);
     $('#lado-testes').innerHTML = `
       <p class="resumo ${ok === total ? 'ok' : 'falha'}">${resumoDosTestes(ok, total)}</p>
+      ${testeSeparado ? `<p class="nota">${t('Os testes de manifesto recriam o cenário em um cluster de teste. O relógio e os recursos do terminal seguem separados.')}</p>` : ''}
       <ol class="testes">${lista.map((t) => `
         <li class="${t.ok ? 'ok' : 'falha'}">
-          <p>${icone(t.ok ? 'certo' : 'fechar')} ${t.oculto ? `${icone('cadeado')} ` : ''}${escapar(t.descricao)}</p>
+          <p>${icone(t.ok ? 'certo' : 'fechar')} ${t.oculto ? `${icone('cadeado')} ` : ''}${escapar(t.descricao)}${mistura ? ` <span class="chip">${rotuloDoTeste(t.noClusterDoAluno)}</span>` : ''}</p>
           <ul>${t.regras.filter((r) => !t.oculto || !r.ok).map((r) => `<li>${r.ok ? '✔' : '✘'} ${escapar(r.mensagem)}${!r.ok && !t.oculto && r.detalhe ? ` <span class="detalhe">(${escapar(r.detalhe)})</span>` : ''}</li>`).join('')}</ul>
         </li>`).join('')}</ol>
       ${ocultosNaoRodados ? `<p class="nota">${icone('cadeado')} ${ocultosNaoRodados > 1 ? t('Mais {n} testes ocultos rodam quando você clicar em Entregar.', { n: ocultosNaoRodados }) : t('Mais {n} teste oculto roda quando você clicar em Entregar.', { n: ocultosNaoRodados })}</p>` : ''}`;
@@ -549,6 +559,8 @@ export function montarExercicio(raiz, item) {
           const orientacao = item.dicaErro ?? t('Veja o que faltou na aba Testes.');
           avisar(`${resumoDosTestes(ok, total)}${melhorou}. ${orientacao}`, { tipo: 'falha', ajuda: degrauDeAjuda() });
         }
+      } else if (ok === total && ler(CHAVES.progresso, {})[item.id]?.status === 'resolvido') {
+        avisar(t('Testes visíveis passaram. Esta missão já está resolvida.'), { tipo: 'ok', proximo: proximoDe(item) });
       } else if (ok === total && doAplicar && item.tipo === 'licao') {
         avisar(t('Aplicado! Agora siga os passos da missão.'), { tipo: 'ok' });
       } else {
@@ -564,11 +576,12 @@ export function montarExercicio(raiz, item) {
       abasBaixo.selecionar('terminal');
       // Nas missões de Kustomize, o botão aplica as pastas que os testes aplicam (apply -f . leria o kustomization.yaml).
       const pastas = [...new Set(item.testes?.filter((t) => !t.oculto).map((t) => t.passos?.[0]?.comando).filter((l) => /^kubectl apply -k /.test(l ?? '')))];
-      for (const linha of pastas.length ? pastas : ['kubectl apply -f .']) terminal.rodar(linha);
+      const retorno = (pastas.length ? pastas : ['kubectl apply -f .']).map((linha) => terminal.rodar(linha));
       // No celular as janelas ficam empilhadas: a saída do Aplicar fica à vista (e a linha do terminal acima da barra de
       // baixo), não 1.600 px abaixo do botão.
       if (matchMedia('(max-width: 60rem)').matches) $('#baixo-terminal').scrollIntoView({ block: 'center' });
-      if (item.testes?.some((t) => !t.oculto)) testar(false, true);
+      if (retorno.some((r) => r?.codigo)) avisar(t('O kubectl encontrou um erro ao aplicar. Veja o diagnóstico no terminal.'), { tipo: 'falha' });
+      else if (item.testes?.some((t) => !t.oculto)) testar(false, true);
     },
     conferir: () => testar(false),
     entregar: () => testar(true),
@@ -679,7 +692,7 @@ export function montarExercicio(raiz, item) {
       pausar(); // fora da tela da missão, o relógio não anda
       guardadas.delete(item.id);
       guardadas.set(item.id, { cluster: estado.cluster, arquivos: estado.arquivos, atual: estado.atual, resposta: estado.resposta,
-        historico: [...terminal.historico], retomadaPendente, acumulado, terminouEm, falhas, acertosAntes, resultados });
+        terminal: terminal.retrato(), retomadaPendente, acumulado, terminouEm, falhas, acertosAntes, resultados });
       if (guardadas.size > GUARDAR) guardadas.delete(guardadas.keys().next().value);
       clearTimeout(tempoDoAviso);
       fim.abort();

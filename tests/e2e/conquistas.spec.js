@@ -88,6 +88,28 @@ test('o certificado é datado pela trilha, não pelo Plantão de hoje', async ({
   expect(JSON.parse(await conquistas(page)).navio).toBe('2026-09-01');
 });
 
+test('a última etapa libera o certificado quando todos os níveis têm lacre', async ({ page }) => {
+  const ultimo = 'n11-ambientes-5';
+  await semear(page, { progresso: resolvidos(TRILHA.filter((id) => id !== ultimo), '2026-12-03') });
+  await page.goto('#/ex/n11-licao-proximos-passos');
+  await page.getByRole('link', { name: 'Ver meus lacres e certificado' }).click();
+  await expect(page.getByRole('heading', { name: 'Seus lacres (11 de 12)' })).toBeVisible();
+
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.goto(`#/ex/${ultimo}`);
+  await page.getByRole('tab', { name: 'Solução' }).click();
+  await page.locator('[data-acao=ver-solucao]').click();
+  await page.getByRole('button', { name: 'Copiar para o editor' }).click();
+  await page.getByRole('button', { name: 'Entregar' }).click();
+  const lacre = page.getByRole('dialog', { name: 'Nível 11 lacrado!' });
+  await lacre.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('link', { name: 'Ver o certificado' }).click();
+  await page.getByLabel('Seu nome, como deve sair no certificado').fill('Ana Trilha');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.locator('.certificado')).toContainText('Ana Trilha');
+  await expect(page.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeVisible();
+});
+
 for (const [idioma, rotulo] of [['pt', 'Privacidade'], ['en', 'Privacy']]) {
   test(`privacidade (${idioma}): conquistas logo depois de progresso`, async ({ page }) => {
     await semear(page, { preferencias: { idioma } });

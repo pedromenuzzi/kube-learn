@@ -37,6 +37,7 @@
     ]
   },
   "n4-envfrom": {
+    "comoSaber": "Use <b>Apply</b> and <b>+30s</b>. Run <code>kubectl port-forward svc/loja 8080:80</code> and <code>curl localhost:8080</code>. The store responds with <code>\"cor\":\"verde\"</code>. In the <b>Tests</b> tab, check both variables, <code>COR</code> and <code>PROMOCAO</code>.",
     "titulo": "The whole board at once",
     "enunciado": "\n      <p><code>loja-config</code> already has two keys (<code>COR</code> and <code>PROMOCAO</code>). Instead of one variable\n         per key, bring <b>all</b> the keys into the store’s container with <code>envFrom</code>.</p>",
     "dica": "envFrom: - configMapRef: name: loja-config (at the same level as image, inside the container).",
