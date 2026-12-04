@@ -247,6 +247,7 @@ export function paginaTrilha() {
           <aside class="trilha-lateral" aria-label="${t('Seu navio')}">
             <canvas class="navio" aria-hidden="true"></canvas>
             ${continuar(j)}
+            <p class="atalhos"><a href="#/transferir">${icone('baixar')} ${t('Transferir progresso')}</a></p>
             <form class="trilha-salto">
               <label for="trilha-nivel">${t('Ir para um nível')}</label>
               <select id="trilha-nivel" required>
@@ -256,7 +257,6 @@ export function paginaTrilha() {
               <button type="submit" class="botao-secundario">${t('Ver nível')}</button>
             </form>
             <p class="atalhos"><a href="#/revisao">${icone('cartas')} ${t('Revisão do dia')}</a> <a href="#/certificado">${icone('lacre')} ${t('Seus lacres')}</a> <a href="#/oficina">${icone('raio')} ${t('Oficina do kubectl')}</a> <a href="#/diario">${icone('livro')} ${t('Diário de bordo')}</a></p>
-            <p class="atalhos"><a href="#/transferir">${icone('baixar')} ${t('Transferir progresso')}</a></p>
           </aside>
           <ol class="niveis">${j.niveis.map((n, i) => nivel(n, j.niveis.slice(i + 1).find((outro) => !outro.emObra))).join('')}
           </ol>
