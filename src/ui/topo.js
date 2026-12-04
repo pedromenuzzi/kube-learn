@@ -42,6 +42,7 @@ export function montarRodape() {
     <p class="rodape-links">
       <a href="https://github.com/pedromenuzzi/kube-learn">GitHub</a>
       <a href="#/privacidade">${t('Privacidade')}</a>
+      <a href="#/transferir">${t('Transferir progresso')}</a>
       <a href="https://www.gnu.org/licenses/agpl-3.0.html">${t('Código AGPL-3.0')}</a>
       <a href="https://creativecommons.org/licenses/by-sa/4.0/${idioma() === 'en' ? 'deed.en' : 'deed.pt-br'}">${t('Conteúdo CC BY-SA 4.0')}</a>
     </p>

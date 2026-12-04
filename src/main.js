@@ -7,7 +7,7 @@ import { conquistasMigradas } from './jogo/gamificacao.js';
 import { ler, gravar, CHAVES } from './armazenamento.js';
 import { paginaInicio, paginaTrilha, paginaTroubleshooting, paginaOficina, paginaPlantao, paginaDiario } from './ui/paginas.js';
 import { aplicarPreferencias, montarPreferencias } from './ui/preferencias.js';
-import { paginaCertificado, paginaPrivacidade } from './ui/certificado.js';
+import { paginaCertificado, paginaPrivacidade, paginaTransferir } from './ui/certificado.js';
 import { montarTopo, atualizarTopo, montarRodape } from './ui/topo.js';
 import { icone } from './ui/icones.js';
 import { escapar } from './ui/util.js';
@@ -107,6 +107,7 @@ const PAGINAS = {
   '/glossario': (referencia) => import('./ui/glossario.js').then((m) => m.paginaGlossario(referencia)),
   '/revisao': (_, opcoes) => import('./ui/revisao.js').then((m) => m.paginaRevisao(_, opcoes)),
   '/certificado': paginaCertificado,
+  '/transferir': paginaTransferir,
   '/privacidade': paginaPrivacidade,
 };
 

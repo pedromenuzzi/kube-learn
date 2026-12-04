@@ -1,6 +1,6 @@
 // O que o site guarda: o ler() que aguenta dado torto, a forma de cada chave e o restaurar do "Baixar meus dados".
-import { beforeEach, describe, expect, it } from 'vitest';
-import { atividadeNaAba, CHAVES, FORMAS, ler, gravar, apagarTudo, exportarTudo, conferirDados, restaurar, registrarResultado } from '../src/armazenamento.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { atividadeNaAba, CHAVES, FORMAS, ler, gravar, apagarTudo, exportarTudo, conferirDados, restaurar, importarProgresso, registrarResultado } from '../src/armazenamento.js';
 import { normalizar } from '../src/ui/janelas.js';
 import { arquivosIniciais } from '../src/ui/exercicio.js';
 
@@ -149,5 +149,80 @@ describe('restaurar', () => {
     expect(problema?.texto).toBeTruthy();
     expect(conferirDados(dados)).toEqual(problema);
     expect(bruto()).toEqual(antes);
+  });
+});
+
+describe('importar progresso', () => {
+  it('junta o estudo dos dois aparelhos, sem voltar missões resolvidas para tentadas ou mudar as preferências', () => {
+    const feito = (em) => ({ status: 'resolvido', em });
+    const tentativa = (em) => ({ status: 'tentado', em });
+    const a = '2026-12-01';
+    const b = '2026-12-02';
+    const presente = {
+      progresso: { x: feito(a), y: tentativa(a), z: feito(b), 'plantao-feito': feito(a) },
+      dias: [a],
+      conquistas: { lacres: { 0: a } },
+      revisao: { pod: { caixa: 3, proxima: '2026-12-05' } },
+      recordes: { x: 100, y: 300 },
+      plantaoAberto: { 'plantao-feito': { ms: 123, entregas: 2 } },
+      'arquivos:x': { 'pod.yaml': 'local' },
+      preferencias: { idioma: 'en' },
+    };
+    Object.entries(presente).forEach(([chave, valor]) => gravar(chave, valor));
+    const recebido = {
+      progresso: { x: tentativa(b), y: feito(b), k: feito(b), z: feito(a) },
+      dias: [a, b],
+      conquistas: { lacres: { 0: b } },
+      revisao: { pod: { caixa: 1, proxima: '2026-12-03' } },
+      recordes: { x: 200, y: 200 },
+      plantoes: { 'plantao-feito': { ms: 210, entregas: 3 } },
+      'arquivos:x': { 'pod.yaml': 'rascunho do note' },
+      'arquivos:y': { 'deployment.yaml': 'arquivo do note' },
+      preferencias: { idioma: 'pt-BR' },
+    };
+    const niveis = [{ numero: 3, itens: ['x', 'y'].map((id) => ({ id, tipo: 'quiz' })) }];
+    expect(importarProgresso(recebido, niveis)).toEqual({ conflitos: 1 });
+    const depois = exportarTudo();
+    expect(depois).toEqual({
+      ...presente,
+      progresso: { x: feito(a), y: feito(b), z: feito(a), k: feito(b), 'plantao-feito': feito(a) },
+      dias: [a, b],
+      conquistas: { lacres: { 0: a, 3: b }, navio: b },
+      revisao: recebido.revisao,
+      recordes: { x: 100, y: 200 },
+      plantoes: recebido.plantoes,
+      plantaoAberto: {},
+      'arquivos:y': recebido['arquivos:y'],
+    });
+    expect(importarProgresso(recebido, niveis)).toEqual({ conflitos: 1 });
+    expect(exportarTudo()).toEqual(depois);
+  });
+
+  it('recusa um arquivo inválido e desfaz as gravações se o navegador negar uma delas', () => {
+    gravar('dias', ['2026-12-01']);
+    const antes = bruto();
+    expect(importarProgresso({ progresso: [] }, []).problema).toEqual(conferirDados({ progresso: [] }));
+    expect(bruto()).toEqual(antes);
+
+    vi.stubGlobal('localStorage', new Proxy(localStorage, {
+      get(armazenamento, propriedade) {
+        if (propriedade !== 'setItem') return armazenamento[propriedade];
+        return (chave, valor) => {
+          if (chave === 'kube-learn:revisao') throw new DOMException('Sem espaço', 'QuotaExceededError');
+          armazenamento.setItem(chave, valor);
+        };
+      },
+    }));
+    try {
+      const retorno = importarProgresso({
+        progresso: { a: { status: 'resolvido' } },
+        dias: ['2026-12-04'],
+        revisao: { pod: { caixa: 1, proxima: '2026-12-05' } },
+      }, []);
+      expect(retorno.problema?.texto).toContain('não conseguiu salvar');
+      expect(bruto()).toEqual(antes);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

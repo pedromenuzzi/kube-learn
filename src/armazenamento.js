@@ -1,6 +1,7 @@
 // Tudo o que o site guarda fica no localStorage deste navegador, com o prefixo kube-learn:.
 // O acesso pode falhar (janela anônima, dados bloqueados): o site continua funcionando sem guardar.
-import { hojeLocal } from './jogo/gamificacao.js';
+import { conquistasMigradas, hojeLocal } from './jogo/gamificacao.js';
+import { INTERVALOS } from './jogo/revisao.js';
 
 const PREFIXO = 'kube-learn:';
 const PREFIXO_ATIVIDADE = `${PREFIXO}atividade:`;
@@ -195,4 +196,91 @@ export function restaurar(dados) {
   for (const [chave, valor] of Object.entries(dados)) gravar(chave, limpar(chave, valor)); // por dentro, como o ler()
   globalThis.dispatchEvent?.(new Event('kube-learn:progresso'));
   return null;
+}
+
+/** Junta mapas por id. Em uma colisão, a função recebe primeiro o valor deste navegador. */
+function juntarMapas(local = {}, recebido = {}, conciliar) {
+  const mapa = new Map(Object.entries(local));
+  for (const [id, valor] of Object.entries(recebido)) {
+    mapa.set(id, mapa.has(id) ? conciliar(mapa.get(id), valor) : valor);
+  }
+  return Object.fromEntries(mapa);
+}
+
+const primeiraData = (a, b) => (a < b ? a : b);
+const manterLocal = (a) => a;
+
+function juntarResultado(a, b) {
+  if (a.status !== b.status) return a.status === 'resolvido' ? a : b;
+  if (!a.em || !b.em) return a.em ? a : b;
+  return a.status === 'resolvido' ? (a.em <= b.em ? a : b) : (a.em >= b.em ? a : b);
+}
+
+// Recupera a data da resposta mesmo em backups antigos, que só guardam a caixa e a próxima revisão.
+const ultimaResposta = ({ proxima, caixa }) => Date.parse(proxima) - INTERVALOS[caixa - 1] * 86_400_000;
+function juntarCartao(a, b) {
+  const local = ultimaResposta(a);
+  const recebido = ultimaResposta(b);
+  if (!Number.isFinite(recebido)) return a;
+  if (!Number.isFinite(local) || recebido > local) return b;
+  // Em caso de empate, a caixa mais baixa traz o assunto de volta mais cedo.
+  return recebido === local && b.caixa < a.caixa ? b : a;
+}
+
+/** Importa o mesmo arquivo da Privacidade, preservando o progresso já feito neste navegador. */
+export function importarProgresso(dados, niveis) {
+  const problema = conferirDados(dados);
+  if (problema) return { problema };
+  const local = exportarTudo();
+  const recebido = Object.fromEntries(Object.entries(dados).map(([chave, valor]) => [chave, limpar(chave, valor)]));
+  const progresso = juntarMapas(local.progresso, recebido.progresso, juntarResultado);
+  const lacres = juntarMapas(local.conquistas?.lacres, recebido.conquistas?.lacres, primeiraData);
+  const navioEm = [local.conquistas?.navio, recebido.conquistas?.navio].filter(Boolean).sort()[0];
+  const conquistas = { ...(Object.keys(lacres).length && { lacres }), ...(navioEm && { navio: navioEm }) };
+  const plantoes = juntarMapas(local.plantoes, recebido.plantoes, manterLocal);
+  const abertos = juntarMapas(local.plantaoAberto, recebido.plantaoAberto, (a, b) => (a.ms >= b.ms ? a : b));
+  const unido = {
+    progresso,
+    conquistas: conquistasMigradas(niveis, progresso, conquistas) ?? conquistas,
+    dias: [...new Set([...(local.dias ?? []), ...(recebido.dias ?? [])])].sort().slice(-400),
+    revisao: juntarMapas(local.revisao, recebido.revisao, juntarCartao),
+    recordes: juntarMapas(local.recordes, recebido.recordes, Math.min),
+    plantoes,
+    plantaoAberto: Object.fromEntries(Object.entries(abertos).filter(([id]) => !Object.hasOwn(plantoes, id) && progresso[id]?.status !== 'resolvido')),
+  };
+  if (!local.nome && recebido.nome) unido.nome = recebido.nome;
+
+  let conflitos = 0;
+  for (const [chave, arquivos] of Object.entries(recebido)) {
+    if (!chave.startsWith(CHAVES.arquivos)) continue;
+    const aqui = ler(chave);
+    if (!aqui) {
+      unido[chave] = arquivos;
+    } else if (Object.keys(aqui).length !== Object.keys(arquivos).length
+      || Object.entries(arquivos).some(([nome, texto]) => !Object.hasOwn(aqui, nome) || aqui[nome] !== texto)) {
+      conflitos += 1;
+    }
+  }
+
+  // Guarda os valores anteriores para desfazer uma gravação parcial (por exemplo, se o espaço acabar).
+  const escritas = [];
+  try {
+    for (const [chave, valor] of Object.entries(unido)) {
+      if (!Object.hasOwn(local, chave) && typeof valor === 'object' && !Object.keys(valor).length) continue;
+      const endereco = PREFIXO + chave;
+      const anterior = localStorage.getItem(endereco);
+      const json = JSON.stringify(valor);
+      if (json === anterior) continue;
+      localStorage.setItem(endereco, json);
+      escritas.push([endereco, anterior]);
+    }
+  } catch {
+    for (const [endereco, anterior] of escritas.reverse()) {
+      if (anterior === null) localStorage.removeItem(endereco);
+      else localStorage.setItem(endereco, anterior);
+    }
+    return { problema: { texto: 'O navegador não conseguiu salvar a importação. Confira se ele permite salvar dados e se há espaço, depois tente de novo.' } };
+  }
+  globalThis.dispatchEvent?.(new Event('kube-learn:progresso'));
+  return { conflitos };
 }

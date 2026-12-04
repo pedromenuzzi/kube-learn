@@ -3,10 +3,11 @@
 import { test, expect } from './base.js';
 import AxeBuilder from '@axe-core/playwright';
 import { writeFileSync } from 'node:fs';
+import { NIVEIS } from '../../src/conteudo/niveis.js';
 
 test.use({ errosPermitidos: [/defeito de propósito/] }); // a exceção forçada que abre a página 'Algo quebrou aqui'
 
-const ROTAS = ['#/', '#/trilha', '#/glossario', '#/revisao', '#/certificado', '#/troubleshooting', '#/oficina', '#/plantao', '#/diario', '#/livre', '#/ex/n0-quiz-latest', '#/ex/n1-diario', '#/privacidade'];
+const ROTAS = ['#/', '#/trilha', '#/glossario', '#/revisao', '#/certificado', '#/troubleshooting', '#/oficina', '#/plantao', '#/diario', '#/livre', '#/ex/n0-quiz-latest', '#/ex/n1-diario', '#/transferir', '#/privacidade'];
 
 /** Grava os valores (texto cru, como estão no localStorage) só na primeira carga: recarregar não semeia de novo. */
 const semear = (page, valores) => page.addInitScript((v) => {
@@ -212,4 +213,49 @@ test('restaurar um arquivo em inglês: recarrega em inglês e anuncia que deu ce
   await expect(page.getByRole('status')).toHaveText('Done: your data is back (8 missions, 1 day, 1 seal).');
   await expect(page.getByRole('status')).toBeFocused();
   await expect(page.getByRole('button', { name: 'Restore from a file' })).toBeVisible();
+});
+
+test('dois navegadores: o download do nível 3 se junta ao que foi feito no nível 1', async ({ page, browser }, info) => {
+  const anterior = '2026-12-01';
+  const recente = '2026-12-04';
+  const deCasa = NIVEIS[1].itens[0].id;
+  const doNote = NIVEIS[3].itens[0].id;
+  const feitosNoNote = [...NIVEIS.slice(0, 3).flatMap((n) => n.itens.map((i) => i.id)), doNote].filter((id) => id !== deCasa);
+  const resolvidos = (ids, em) => Object.fromEntries(ids.map((id) => [id, { status: 'resolvido', em }]));
+  const soDeCasa = resolvidos([...NIVEIS[0].itens.map((i) => i.id), deCasa], anterior);
+  const soDoNote = resolvidos(feitosNoNote, recente);
+  const notebook = await browser.newPage({ locale: 'pt-BR' });
+  try {
+    await semear(notebook, { progresso: JSON.stringify(soDoNote), dias: JSON.stringify([recente]) });
+    await notebook.goto(new URL('#/trilha', info.project.use.baseURL).href);
+    await notebook.locator('main').getByRole('link', { name: 'Transferir progresso' }).click();
+    const [download] = await Promise.all([notebook.waitForEvent('download'), notebook.getByRole('button', { name: 'Baixar progresso' }).click()]);
+    const arquivo = info.outputPath(download.suggestedFilename());
+    await download.saveAs(arquivo);
+
+    await semear(page, { progresso: JSON.stringify(soDeCasa), dias: JSON.stringify([anterior]) });
+    await page.goto('#/trilha');
+    const xp = page.locator('.placar-topo .xp');
+    const xpAntes = await xp.textContent();
+    await page.locator('main').getByRole('link', { name: 'Transferir progresso' }).click();
+    const [seletor] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Importar progresso' }).press('Enter')]);
+    await seletor.setFiles(arquivo);
+    await expect(page.getByRole('status')).toContainText('Progressos reunidos');
+    await expect(xp).not.toHaveText(xpAntes);
+    const depois = await instantaneo(page);
+    expect(JSON.parse(depois['kube-learn:progresso'])).toEqual({ ...soDoNote, ...soDeCasa });
+    expect(JSON.parse(depois['kube-learn:dias'])).toEqual([anterior, recente]);
+
+    const antigo = info.outputPath('meus-dados-antigos.json');
+    writeFileSync(antigo, JSON.stringify({ progresso: soDeCasa, dias: [anterior] }));
+    await page.getByRole('button', { name: 'Importar progresso' }).focus();
+    await page.getByLabel('Importar progresso').setInputFiles(antigo);
+    await expect(page.getByRole('status')).toBeFocused();
+    expect(await instantaneo(page)).toEqual(depois);
+    await page.getByRole('link', { name: 'Voltar à trilha' }).click();
+    await expect(page.locator('#nivel-3')).toContainText(NIVEIS[3].itens[0].titulo);
+    await expect(page.locator(`#nivel-3 .sala-concluido a[href="#/ex/${doNote}"]`)).toBeVisible();
+  } finally {
+    await notebook.close();
+  }
 });

@@ -12,6 +12,7 @@ export const ROTAS = {
   '/glossario': { titulo: 'Glossário', parametroOpcional: true },
   '/revisao': { titulo: 'Revisão do dia' },
   '/certificado': { titulo: 'Certificado' },
+  '/transferir': { titulo: 'Transferir progresso' },
   '/privacidade': { titulo: 'Privacidade' },
 };
 

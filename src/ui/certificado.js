@@ -1,7 +1,7 @@
 // O certificado final (com o navio carregado) e a página de privacidade. As duas desenham na hora, só com o índice leve.
 import { NIVEIS } from '../conteudo/indice.js';
 import { calcularJornada, conquistasMigradas, hojeLocal } from '../jogo/gamificacao.js';
-import { ler, gravar, CHAVES, DESCRICOES, exportarTudo, apagarTudo, conferirDados, restaurar } from '../armazenamento.js';
+import { ler, gravar, CHAVES, DESCRICOES, exportarTudo, apagarTudo, conferirDados, restaurar, importarProgresso } from '../armazenamento.js';
 import { aplicarPreferencias } from './preferencias.js';
 import { svgSelo, htmlCertificado, linkPerfil, linkCompartilhar } from './selos.js';
 import { escapar } from './util.js';
@@ -70,6 +70,80 @@ function resumo(dados) {
   ].join(', ');
 }
 
+function baixarDados(dados, nome) {
+  const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export function paginaTransferir() {
+  return (main) => {
+    main.innerHTML = `
+      <h1 class="pixel">${t('Transferir progresso')}</h1>
+      <p>${t('Continue a trilha em outro computador. O kube-learn junta seu avanço dos dois navegadores pelo arquivo que você levar.')}</p>
+      <ol class="transferencia">
+        <li><h2>${t('No computador onde você já estudou')}</h2>
+          <p>${t('Baixe o arquivo e envie para o outro computador.')}</p>
+          <button type="button" class="botao" data-baixar>${icone('baixar')} ${t('Baixar progresso')}</button>
+        </li>
+        <li><h2>${t('No computador onde quer continuar')}</h2>
+          <p>${t('Abra esta mesma página e importe o arquivo. Suas missões concluídas, seus lacres e seus dias de estudo entram junto com os que você já tem aqui.')}</p>
+          <button type="button" class="botao" id="importar-botao">${icone('reiniciar')} ${t('Importar progresso')}</button>
+          <input type="file" id="importar-arquivo" accept=".json,application/json" aria-labelledby="importar-botao" hidden>
+        </li>
+      </ol>
+      <p class="quiz-retorno" role="status" tabindex="-1"></p>
+      <p class="nota">${t('Se você editou os arquivos da mesma missão nos dois computadores, o app mantém a versão deste navegador. A outra versão fica no arquivo baixado.')}</p>
+      <p><a class="link-seta" href="#/trilha">${icone('trilha')} ${t('Voltar à trilha')}</a></p>`;
+    const aviso = main.querySelector('[role=status]');
+    const avisar = (estado, mensagem) => {
+      aviso.className = `quiz-retorno ${estado}`;
+      aviso.textContent = mensagem;
+      aviso.focus();
+    };
+    main.querySelector('[data-baixar]').addEventListener('click', () => {
+      const dados = exportarTudo();
+      if (!Object.keys(dados).length) {
+        avisar('falha', t('Ainda não há progresso para baixar neste navegador. Faça o download no computador onde você estudou.'));
+        return;
+      }
+      baixarDados(dados, `kube-learn-progresso-${hojeLocal()}.json`);
+      avisar('ok', t('Download iniciado. Leve esse arquivo para o outro computador e clique em Importar progresso lá.'));
+    });
+    const entrada = main.querySelector('#importar-arquivo');
+    const botao = main.querySelector('#importar-botao');
+    botao.addEventListener('click', () => entrada.click());
+    entrada.addEventListener('change', async () => {
+      const arquivo = entrada.files[0];
+      entrada.value = '';
+      if (!arquivo) return;
+      botao.disabled = true;
+      let dados;
+      try {
+        dados = JSON.parse(await arquivo.text());
+      } catch {
+        if (entrada.isConnected) avisar('falha', t('Escolha o arquivo JSON que você baixou no kube-learn.'));
+        return;
+      } finally {
+        botao.disabled = false;
+      }
+      if (!entrada.isConnected) return;
+      const { problema, conflitos } = importarProgresso(dados, NIVEIS);
+      if (problema) {
+        avisar('falha', t(problema.texto, problema.valores));
+        return;
+      }
+      const resultado = t('Progressos reunidos. Você já pode continuar a trilha ({resumo}).', { resumo: resumo(exportarTudo()) });
+      const arquivos = conflitos ? ' ' + t('Os arquivos que tinham versões diferentes ficaram como estavam neste navegador.') : '';
+      avisar('ok', resultado + arquivos);
+    });
+    return {};
+  };
+}
+
 /**
  * O aviso que atravessa o recarregar (apagar, ou restaurar num arquivo em outro idioma): fica na sessão, não no
  * localStorage (não é dado do aluno), e é escrito depois de recarregar, já no idioma novo.
@@ -111,10 +185,11 @@ export function paginaPrivacidade() {
       <p>${t('Pela LGPD, os dados são seus: dá para baixar uma cópia ou apagar tudo a qualquer momento.')}</p>
       <p class="acoes"><button type="button" class="botao" data-baixar>${icone('baixar')} ${t('Baixar meus dados')}</button>
         <button type="button" class="botao-perigo" data-apagar>${icone('lixeira')} ${t('Apagar meus dados')}</button></p>
-      <p>${t('Estuda em outro aparelho, ou limpou o navegador? O arquivo do <b>Baixar meus dados</b> traz tudo de volta: progresso, dias, lacres, revisão, recordes e os arquivos das missões.')}</p>
+      <p>${t('Para voltar a uma cópia anterior dos seus dados, use a restauração abaixo.')}</p>
       <p><button type="button" class="botao" id="restaurar-botao" data-restaurar>${icone('reiniciar')} ${t('Restaurar de um arquivo')}</button>
         <input type="file" id="restaurar-arquivo" accept="application/json" aria-labelledby="restaurar-botao" hidden></p>
       <p class="quiz-retorno" role="status" aria-live="polite" tabindex="-1"></p>
+      <p>${t('Estuda em outro aparelho? Use <a href="#/transferir">Transferir progresso</a> para juntar o que você fez nos dois navegadores.')}</p>
       <dialog class="feedback restaurar" aria-labelledby="restaurar-titulo" aria-describedby="restaurar-resumo">
         <form method="dialog">
           <h2 id="restaurar-titulo">${t('Trocar os dados deste navegador?')}</h2>
@@ -132,12 +207,7 @@ export function paginaPrivacidade() {
       aviso.focus();
     }
     main.querySelector('[data-baixar]').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(exportarTudo(), null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'kube-learn-meus-dados.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000); // depois que o download começou
+      baixarDados(exportarTudo(), 'kube-learn-meus-dados.json');
       aviso.textContent = t('Arquivo baixado: kube-learn-meus-dados.json.');
     });
     main.querySelector('[data-apagar]').addEventListener('click', () => {
