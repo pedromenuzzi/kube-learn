@@ -245,9 +245,9 @@ export function paginaTrilha() {
         </header>
         <div class="trilha-corpo">
           <aside class="trilha-lateral" aria-label="${t('Seu navio')}">
+            <p class="atalhos"><a href="#/transferir">${icone('baixar')} ${t('Transferir progresso')}</a></p>
             <canvas class="navio" aria-hidden="true"></canvas>
             ${continuar(j)}
-            <p class="atalhos"><a href="#/transferir">${icone('baixar')} ${t('Transferir progresso')}</a></p>
             <form class="trilha-salto">
               <label for="trilha-nivel">${t('Ir para um nível')}</label>
               <select id="trilha-nivel" required>

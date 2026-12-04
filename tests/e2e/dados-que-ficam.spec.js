@@ -224,11 +224,13 @@ test('dois navegadores: o download do nível 3 se junta ao que foi feito no nív
   const resolvidos = (ids, em) => Object.fromEntries(ids.map((id) => [id, { status: 'resolvido', em }]));
   const soDeCasa = resolvidos([...NIVEIS[0].itens.map((i) => i.id), deCasa], anterior);
   const soDoNote = resolvidos(feitosNoNote, recente);
-  const notebook = await browser.newPage({ locale: 'pt-BR' });
+  const notebook = await browser.newPage({ locale: 'pt-BR', viewport: { width: 1024, height: 550 } });
   try {
     await semear(notebook, { progresso: JSON.stringify(soDoNote), dias: JSON.stringify([recente]) });
     await notebook.goto(new URL('#/trilha', info.project.use.baseURL).href);
-    await notebook.locator('main').getByRole('link', { name: 'Transferir progresso' }).click();
+    const atalho = notebook.locator('main').getByRole('link', { name: 'Transferir progresso' });
+    await expect(atalho).toBeInViewport();
+    await atalho.click();
     const [download] = await Promise.all([notebook.waitForEvent('download'), notebook.getByRole('button', { name: 'Baixar progresso' }).click()]);
     const arquivo = info.outputPath(download.suggestedFilename());
     await download.saveAs(arquivo);
