@@ -196,7 +196,10 @@ export class Lab {
   tique(ms) {
     // Segundo a segundo: o lab acompanha o cluster (a rede que fica pronta, o kubelet que cai) como o kubelet faria.
     let falta = Math.min(ms, TIQUE_MAXIMO);
+    // O que passa do teto (a aba que ficou aberta muito tempo, refeita do registro) anda de uma vez, no lab e no
+    // cluster: assim os dois relógios continuam como o aluno viu.
     this.agora += ms - falta;
+    if (ms > falta && this.cluster && this.apiNoAr()) this.cluster.avancar(ms - falta);
     while (falta > 0) {
       const passo = Math.min(1000, falta);
       falta -= passo;
@@ -907,6 +910,18 @@ export class Lab {
   }
 
   // ---------- o kubectl ----------
+  /** O cluster que o kubectl desta máquina e deste usuário alcança agora (null se ele não chegaria): para o Tab. */
+  clusterAlcancavel(sudo = false) {
+    const m = this.m;
+    if (!this.cluster || !this.apiNoAr() || !L.instalado(m, 'kubectl')) return null;
+    const root = sudo || this.root;
+    const home = root ? '/root' : HOME;
+    const cfg = L.resolver(this.sessao.cwd, this.sessao.vars.KUBECONFIG ?? `${home}/.kube/config`, home);
+    const arq = m.arquivos.get(cfg);
+    if (!arq || !L.podeLer(m, cfg, root)) return null;
+    return arq.texto.match(/server:\s*https:\/\/(\S+)/)?.[1] === this.endpoint ? this.cluster : null;
+  }
+
   kubectl(texto) {
     const s = this.sessao;
     const m = this.m;

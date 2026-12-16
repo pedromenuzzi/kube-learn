@@ -134,7 +134,7 @@ function montar(main) {
       const achados = caminhos(ultima).filter((c) => c.startsWith(ultima));
       if (achados.length) return achados.map((c) => `${base}${c}${c.endsWith('/') || achados.length > 1 ? '' : ' '}`);
     }
-    const achados = completarLinha(resto, { cluster: lab.cluster, arquivos: {}, comandosExtras: programas(), completadores }).map((c) => `${prefixo}${c}`);
+    const achados = completarLinha(resto, { cluster: lab.clusterAlcancavel(/\bsudo\b/.test(prefixo)), arquivos: {}, comandosExtras: programas(), completadores }).map((c) => `${prefixo}${c}`);
     // Todo programa do lab entende --help: quem começa uma opção sempre tem pelo menos essa.
     if (!achados.length && ps.length > 1 && ultima.startsWith('-') && '--help'.startsWith(ultima)) return [`${linha.slice(0, linha.length - ultima.length)}--help `];
     return achados;

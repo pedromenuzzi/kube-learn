@@ -158,4 +158,9 @@ describe('o --help dos filtros e do bash', () => {
     expect(rodar('wc --lines a.txt').stdout).toBe('3 a.txt\n');
     expect(rodar('sort --reverse a.txt').stdout).toBe(rodar('sort -r a.txt').stdout);
   });
+
+  it('head e tail sem o número de linhas param, como o GNU', () => {
+    expect(rodar('cat a.txt | head --lines')).toMatchObject({ codigo: 1, stderr: expect.stringContaining("option '--lines' requires an argument") });
+    expect(rodar('cat a.txt | tail -n')).toMatchObject({ codigo: 1, stderr: expect.stringContaining("option requires an argument -- 'n'") });
+  });
 });

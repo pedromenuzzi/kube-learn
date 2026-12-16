@@ -290,6 +290,11 @@ function grep({ args, entrada, arquivos }) {
 function pontas(cmd, { args, entrada, arquivos }) {
   const { op, resto, invalida } = opcoes(args.map((a) => a.replace(/^-(\d+)$/, '-n$1')), 'qv', 'n', { lines: 'n' });
   if (invalida) return naoEntende(cmd, invalida, '-n N');
+  // -n (ou --lines) no fim, sem o número: o GNU para aqui.
+  if ('n' in op && op.n === undefined) {
+    const longa = args.some((a) => a === '--lines');
+    return resultado(1, '', `${cmd}: ${longa ? "option '--lines' requires an argument" : "option requires an argument -- 'n'"}\nTry '${cmd} --help' for more information.\n`);
+  }
   const n = String(op.n ?? '10');
   if (!/^[-+]?\d+$/.test(n)) return resultado(1, '', `${cmd}: invalid number of lines: ‘${n}’\n`);
   const fonte = ler(cmd, resto, entrada, arquivos);

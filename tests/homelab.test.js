@@ -179,3 +179,29 @@ describe('Home Lab: --help', () => {
     }
   });
 });
+
+describe('Home Lab: o relógio e o Tab', () => {
+  const montarCp1 = () => {
+    const lab = new Lab();
+    for (const s of ['hl-swap', 'hl-modulos', 'hl-sysctl', 'hl-containerd', 'hl-cgroup', 'hl-repo', 'hl-pacotes', 'hl-init', 'hl-kubeconfig']) for (const f of SOLUCOES[s]) f(lab, (l) => lab.executar(l));
+    return lab;
+  };
+
+  it('a aba aberta muito tempo: refeito do registro, o cluster tem a mesma idade', () => {
+    const lab = montarCp1();
+    for (let i = 0; i < 600; i++) lab.avancar(1000); // vira um { t: 600000 } só no registro
+    const copia = new Lab({ registro: lab.registro });
+    expect(copia.cluster.agora).toBe(lab.cluster.agora);
+    expect(copia.agora).toBe(lab.agora);
+  });
+
+  it('o Tab só enxerga o cluster de onde o kubectl chegaria', () => {
+    const lab = montarCp1();
+    lab.executar('ssh cp1');
+    expect(lab.clusterAlcancavel()).toBe(lab.cluster);
+    lab.executar('exit');
+    expect(lab.clusterAlcancavel()).toBeNull(); // o notebook não tem kubectl
+    lab.executar('ssh worker1');
+    expect(lab.clusterAlcancavel()).toBeNull(); // nem o worker, nem o kubeconfig
+  });
+});
