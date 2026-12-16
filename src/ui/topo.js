@@ -10,7 +10,7 @@ import { idioma, t } from '../i18n.js';
 import { icone, marcaNavio } from './icones.js';
 
 // [href, ícone, rótulo, rótulo curto (no celular e no tablet, onde o topo aperta)]
-const LINKS = () => [['#/trilha', 'trilha', t('Trilha')], ['#/troubleshooting', 'alerta', 'Troubleshooting', 'Debug'], ['#/livre', 'terminal', 'Playground'], ['#/glossario', 'livro', t('Glossário')], ['#/revisao', 'cartas', t('Revisão')]];
+const LINKS = () => [['#/trilha', 'trilha', t('Trilha')], ['#/troubleshooting', 'alerta', 'Troubleshooting', 'Debug'], ['#/homelab', 'casa', 'Home Lab', 'Lab'], ['#/livre', 'terminal', 'Playground'], ['#/glossario', 'livro', t('Glossário')], ['#/revisao', 'cartas', t('Revisão')]];
 
 export function montarTopo(topo) {
   const lingua = idioma();

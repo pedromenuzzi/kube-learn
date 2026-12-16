@@ -9,6 +9,7 @@ import { tabelaDe } from './kubectl/tabelas.js';
 import { tabela } from './tabwriter.js';
 import { recursoDoKind } from './recursos.js';
 import { btoaUtf8 } from './esquema.js';
+import { ajudaDoHelm } from './kubectl/ajuda.js';
 
 export { REPO_HELM as REPO_PADRAO } from '../constantes.js';
 
@@ -217,6 +218,13 @@ export function helm(c, linha, { arquivos = {} } = {}) {
   };
   const args = palavras(linha).slice(1);
   const [sub, ...resto] = args;
+  // helm, helm help [cmd], helm --help, helm install -h: a ajuda (no stdout, código 0), como o cobra.
+  const fimDasFlags = args.indexOf('--');
+  const pedeAjuda = (fimDasFlags < 0 ? args : args.slice(0, fimDasFlags)).some((a) => a === '-h' || a === '--help');
+  if (sub === undefined || sub === 'help' || pedeAjuda) {
+    const texto = (sub === 'help' ? ajudaDoHelm(resto.find((a) => !a.startsWith('-')) ?? '') : ajudaDoHelm(sub?.startsWith('-') ? '' : sub)) ?? ajudaDoHelm('');
+    return { saida: texto, stdout: texto, stderr: '', partes: [{ fluxo: 'out', texto }], codigo: 0 };
+  }
   const { flags, pos, erro } = lerArgs(resto);
   const ns = flags.ns ?? c.contexto.namespace;
   const releases = estado(c).releases;
@@ -411,10 +419,6 @@ export function helm(c, linha, { arquivos = {} } = {}) {
       else falha(`unknown command "${oque ?? ''}" for "helm get"`);
       break;
     }
-    case undefined:
-    case 'help':
-      out.push('O helm deste simulador entende: repo add/list/update, search repo, show values/chart, install, upgrade, rollback, list, history, status, get values/manifest/notes, template e uninstall.\n');
-      break;
     default:
       falha(`unknown command "${sub}" for "helm"\nRun 'helm --help' for usage.`);
   }

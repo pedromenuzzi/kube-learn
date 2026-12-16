@@ -101,6 +101,7 @@ const PAGINAS = {
   }),
   '/livre': (_, opcoes) => conteudo().then(({ PLAYGROUND }) => telaDoExercicio(PLAYGROUND, opcoes)),
   '/troubleshooting': paginaTroubleshooting,
+  '/homelab': () => import('./ui/homelab.js').then((m) => m.paginaHomelab()),
   '/oficina': paginaOficina,
   '/plantao': paginaPlantao,
   '/diario': paginaDiario,
@@ -172,7 +173,7 @@ function desenhar(opcoes = {}) {
   try {
     topoComCuidado(rota?.caminho); // antes da página: se ela quebrar, o topo já marca a rota nova
     const pagina = rota ? PAGINAS[rota.caminho](rota.parametro, opcoes) : naoEncontrada(false);
-    main.classList.toggle('largo', !item?.leitura && ['/ex', '/livre', '/trilha', '/'].includes(rota?.caminho));
+    main.classList.toggle('largo', !item?.leitura && ['/ex', '/livre', '/trilha', '/homelab', '/'].includes(rota?.caminho));
     main.classList.toggle('medio', ['/glossario', '/troubleshooting', '/oficina', '/plantao', '/diario'].includes(rota?.caminho));
     if (pagina?.then) {
       main.innerHTML = `<p class="nota carregando" role="status">${t('Carregando…')}</p>`;

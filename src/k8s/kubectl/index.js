@@ -22,6 +22,7 @@ import { estrategico, mesclarJson, aplicarJsonPatch, lerPatch, tirarCampos } fro
 import { t } from '../../i18n.js';
 import { listarPermissoes } from './permissoes.js';
 import { edit } from './editar.js';
+import { AJUDA_GERAL, caminhoDoComando, textoDeAjuda, textoDasOpcoes } from './ajuda.js';
 import { conteineres, lerEnv, envDaFonte, atualizarEnv, sobrescreve, listarEnv, lerRecursos } from './set.js';
 
 export const VERSAO_CLIENTE = 'v1.37.1';
@@ -1309,24 +1310,6 @@ function rollout(cluster, a, s) {
   }
 }
 
-const AJUDA_SET = `Configure application resources.
-
- These commands help you make changes to existing application resources.
-
-Available Commands:
-  env              Update environment variables on a pod template
-  image            Update the image of a pod template
-  resources        Update resource requests/limits on objects with pod templates
-  selector         Set the selector on a resource
-  serviceaccount   Update the service account of a resource
-  subject          Update the user, group, or service account in a role binding or cluster role binding
-
-Usage:
-  kubectl set SUBCOMMAND [options]
-
-Use "kubectl set <command> --help" for more information about a given command.
-Use "kubectl options" for a list of global command-line options (applies to all commands).
-`;
 const COM_MODELO = new Set(['Pod', 'ReplicationController', 'Deployment', 'DaemonSet', 'StatefulSet', 'ReplicaSet', 'Job', 'CronJob']);
 const moldeDe = (o) => (o.kind === 'Pod' ? o.spec : o.kind === 'CronJob' ? o.spec.jobTemplate.spec.template.spec : o.spec.template.spec);
 
@@ -1370,7 +1353,7 @@ function set(cluster, a, s) {
   const [sub, ...resto] = a.posicionais;
   const f = a.flags;
   if (!sub) {
-    s.err(AJUDA_SET);
+    s.err(textoDeAjuda('set'));
     s.codigo = 1;
     return;
   }
@@ -1853,55 +1836,6 @@ function explain(cluster, a, s) {
   s.out(x.saida);
 }
 
-const AJUDA = `kubectl controls the Kubernetes cluster manager.
-
- Find more information at: https://kubernetes.io/docs/reference/kubectl/
-
-Basic Commands (Beginner):
-  create          Create a resource from a file or from stdin
-  expose          Take a replication controller, service, deployment or pod and expose it as a new Kubernetes service
-  run             Run a particular image on the cluster
-  set             Set specific features on objects
-
-Basic Commands (Intermediate):
-  explain         Get documentation for a resource
-  get             Display one or many resources
-  edit            Edit a resource on the server
-  delete          Delete resources by file names, stdin, resources and names, or by resources and label selector
-
-Deploy Commands:
-  rollout         Manage the rollout of a resource
-  scale           Set a new size for a deployment, replica set, or replication controller
-  autoscale       Auto-scale a deployment, replica set, stateful set, or replication controller
-
-Cluster Management Commands:
-  top             Display resource (CPU/memory) usage
-
-Troubleshooting and Debugging Commands:
-  describe        Show details of a specific resource or group of resources
-  logs            Print the logs for a container in a pod
-  exec            Execute a command in a container
-
-Advanced Commands:
-  apply           Apply a configuration to a resource by file name or stdin
-  wait            Experimental: Wait for a specific condition on one or many resources
-
-Settings Commands:
-  label           Update the labels on a resource
-  annotate        Update the annotations on a resource
-
-Other Commands:
-  api-resources   Print the supported API resources on the server
-  cluster-info    Display cluster information
-  config          Modify kubeconfig files
-  version         Print the client and server version information
-
-Usage:
-  kubectl [flags] [options]
-
-Use "kubectl <command> --help" for more information about a given command.
-Use "kubectl options" for a list of global command-line options (applies to all commands).
-`;
 
 // ---------- tabela de comandos ----------
 const SAIDA = { output: { curto: 'o', tipo: 'string' } };
@@ -1953,7 +1887,7 @@ const COMANDOS = {
   config: { flags: { current: { tipo: 'bool' } }, rodar: config },
   'api-resources': { flags: { ...SAIDA, namespaced: { tipo: 'string' }, 'api-group': { tipo: 'string' } }, rodar: apiResources },
   explain: { flags: { recursive: { tipo: 'bool' } }, rodar: explain },
-  version: { flags: { ...SAIDA, client: { tipo: 'bool' } }, rodar: (c, a, s) => s.out(`Client Version: ${VERSAO_CLIENTE}\nKustomize Version: v5.8.1\n${a.flags.client ? '' : `Server Version: ${VERSAO_SERVIDOR}\n`}`) },
+  version: { flags: { ...SAIDA, client: { tipo: 'bool' } }, rodar: (c, a, s) => s.out(`Client Version: ${VERSAO_CLIENTE}\nKustomize Version: v5.8.1\n${a.flags.client ? '' : `Server Version: ${c.versao ?? VERSAO_SERVIDOR}\n`}`) },
   'cluster-info': { flags: {}, rodar: (c, a, s) => s.out('Kubernetes control plane is running at https://127.0.0.1:6443\nCoreDNS is running at https://127.0.0.1:6443/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy\n\nTo further debug and diagnose cluster problems, use \'kubectl cluster-info dump\'.\n') },
   top: { flags: { ...SELETOR, 'all-namespaces': { curto: 'A', tipo: 'bool' }, containers: { tipo: 'bool' }, 'sort-by': { tipo: 'string' }, 'no-headers': { tipo: 'bool' } }, rodar: top },
   auth: {
@@ -1977,8 +1911,23 @@ const COMANDOS = {
     rodar: drain,
   },
   edit: { flags: { ...SAIDA }, rodar: edit },
-  help: { flags: {}, rodar: (c, a, s) => s.out(AJUDA) },
+  help: { flags: {}, rodar: (c, a, s) => ajudaDe(a.posicionais, s) },
+  options: { flags: {}, rodar: (c, a, s) => s.out(textoDasOpcoes(GLOBAIS)) },
 };
+
+/** As flags de cada comando (e as globais), para o Tab do terminal (src/k8s/completar.js). */
+export const FLAGS_DOS_COMANDOS = Object.fromEntries(Object.entries(COMANDOS).map(([nome, c]) => [nome, c.flags]));
+export { GLOBAIS as FLAGS_GLOBAIS };
+
+/** `kubectl help create deployment` (e o --help de cada comando): o texto do kubectl real; sem comando, a ajuda geral. */
+function ajudaDe(palavras, s) {
+  if (!palavras.length) return s.out(AJUDA_GERAL);
+  const cmd = COMANDOS[palavras[0]];
+  const texto = cmd && textoDeAjuda(caminhoDoComando(palavras, { ...GLOBAIS, ...cmd.flags }), cmd.flags);
+  if (texto) return s.out(texto);
+  if (palavras[0] === 'options') return s.out(textoDasOpcoes(GLOBAIS));
+  s.out(`Unknown help topic [${palavras.map((p) => `\`${p}\``).join(' ')}]\n${AJUDA_GERAL}`);
+}
 
 /** Acha o subcomando: a primeira palavra que não é flag global (nem valor de flag global). */
 function separarComando(args) {
@@ -2006,7 +1955,7 @@ export function kubectl(cluster, linha, { arquivos = {} } = {}) {
   if (args[0] === 'kubectl' || args[0] === 'k') args.shift();
   const { nome, resto } = separarComando(args);
   if (!nome) {
-    s.out(AJUDA);
+    s.out(AJUDA_GERAL);
     return s.resultado();
   }
   const cmd = COMANDOS[nome];
@@ -2025,6 +1974,13 @@ export function kubectl(cluster, linha, { arquivos = {} } = {}) {
     s.falha(naoSimulado(`create secret ${tipoSecret}`));
     return s.resultado();
   }
+  // -h/--help (antes do --, que é do contêiner): a ajuda do comando ou do subcomando, como o cobra.
+  const fimDasFlags = resto.indexOf('--');
+  const antesDoTraco = fimDasFlags < 0 ? resto : resto.slice(0, fimDasFlags);
+  if (antesDoTraco.some((x) => x === '-h' || x === '--help' || x === '--help=true')) {
+    ajudaDe([nome, ...antesDoTraco], s);
+    return s.resultado();
+  }
   let lidos;
   try {
     lidos = lerFlags(resto, { ...GLOBAIS, ...cmd.flags });
@@ -2033,10 +1989,6 @@ export function kubectl(cluster, linha, { arquivos = {} } = {}) {
     // O cobra mostra o caminho inteiro do subcomando: See 'kubectl rollout status --help'.
     const sub = nome === 'rollout' ? resto.find((x) => SUBS_ROLLOUT.includes(x)) : null;
     s.falha(`error: ${e.message}\nSee 'kubectl ${sub ? `${nome} ${sub}` : nome} --help' for usage.`);
-    return s.resultado();
-  }
-  if (lidos.flags.help) {
-    s.out(`${t('Use "kubectl {nome} --help" no terminal de verdade para ver todas as opções. Aqui, a aba Manual da missão explica as que você vai usar.', { nome })}\n`);
     return s.resultado();
   }
   cluster.avisos = [];
