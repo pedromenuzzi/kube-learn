@@ -191,7 +191,8 @@ h1.pixel, h2.pixel { font-size: var(--pixel-3); line-height: 1.5; text-wrap: bal
 .nav .rotulo-curto { display: none; }
 .nav a { white-space: nowrap; }
 @media (max-width: 89.99rem) {
-  .nav .rotulo-longo { display: none; }
+  /* O longo some só da vista: o leitor de tela (e o nome do link) continua dizendo "Troubleshooting" e "Home Lab". */
+  .nav .rotulo-longo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .nav .rotulo-curto { display: inline; }
 }
 /* Entre o tablet e o notebook, as sete abas no topo só cabem mais justas. */

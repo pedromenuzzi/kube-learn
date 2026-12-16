@@ -18,7 +18,7 @@ export function montarTopo(topo) {
     <div class="topo-dentro">
       <a class="marca" href="#/">${marcaNavio()}<span class="marca-nome">kube-learn</span></a>
       <nav class="nav" aria-label="${t('Principal')}">
-        <ul>${LINKS().map(([href, ic, rotulo, curto]) => `<li><a href="${href}">${icone(ic)}<span>${curto ? `<span class="rotulo-longo">${rotulo}</span><span class="rotulo-curto">${curto}</span>` : rotulo}</span>${href === '#/revisao' ? '<span class="contagem" hidden></span>' : ''}</a></li>`).join('')}</ul>
+        <ul>${LINKS().map(([href, ic, rotulo, curto]) => `<li><a href="${href}">${icone(ic)}<span>${curto ? `<span class="rotulo-longo">${rotulo}</span><span class="rotulo-curto" aria-hidden="true">${curto}</span>` : rotulo}</span>${href === '#/revisao' ? '<span class="contagem" hidden></span>' : ''}</a></li>`).join('')}</ul>
       </nav>
       <div class="topo-direita">
         <a class="placar-topo" href="#/trilha" title="${t('Seu placar')}"></a>
