@@ -5,7 +5,8 @@ import { proximoDe } from '../conteudo/index.js';
 import { conhece, rodarLinha } from '../k8s/linha.js';
 import { explicar as explicarSaida } from '../k8s/explicacoes.js';
 import { explicar as explicarCampo } from '../k8s/esquema.js';
-import { todosOsRecursos, acharRecurso } from '../k8s/recursos.js';
+import { acharRecurso } from '../k8s/recursos.js';
+import { completarLinha } from '../k8s/completar.js';
 import { palavras } from '../k8s/kubectl/argv.js';
 import { rodarTestes } from '../verificacoes.js';
 import { atividadeNaAba, ler, gravar, CHAVES, registrarDia } from '../armazenamento.js';
@@ -26,13 +27,11 @@ import { medalha, faltaParaSeguinte, nomeDaMedalha } from '../jogo/medalhas.js';
 export { carregarEsquemaIngles } from '../k8s/esquema.js'; // main.js o chama antes de abrir a tela em inglês
 
 const DIFICULDADE = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
-const SUBCOMANDOS = ['annotate', 'api-resources', 'apply', 'cluster-info', 'config', 'create', 'delete', 'describe', 'edit', 'exec', 'explain', 'expose', 'get', 'help', 'label', 'logs', 'port-forward', 'rollout', 'run', 'scale', 'set', 'version', 'wait', 'autoscale', 'top'];
 /** "1 de 3 testes passou", "0 de 1 teste passaram": as quatro combinações do resumo, cada uma com a sua tradução. */
 const resumoDosTestes = (ok, total) => (total > 1
   ? (ok === 1 ? t('{ok} de {total} testes passou', { ok, total }) : t('{ok} de {total} testes passaram', { ok, total }))
   : (ok === 1 ? t('{ok} de {total} teste passou', { ok, total }) : t('{ok} de {total} teste passaram', { ok, total })));
 const rotuloDoTeste = (noClusterDoAluno) => noClusterDoAluno ? t('Cluster do terminal') : t('Cluster de teste');
-const COM_TIPO = new Set(['get', 'describe', 'delete', 'label', 'annotate', 'scale', 'explain', 'edit']);
 const ajuda = () => t(`Este terminal entende o kubectl (experimente: kubectl get pods) e alguns comandos simples:
   ls            lista os arquivos do editor
   cat ARQUIVO   mostra um arquivo
@@ -41,8 +40,10 @@ const ajuda = () => t(`Este terminal entende o kubectl (experimente: kubectl get
   ... | grep loja | wc -l   filtra a saída: grep, head, tail, wc, sort, awk '{print $1}'
   ... | base64 -d   decodifica a saída (ex.: o valor de um Secret)
   a && b        roda o b se o a deu certo (também: a || b, a ; b)
+  echo, export, alias   como no bash (alias k=kubectl, export do="--dry-run=client -o yaml")
   history       os comandos que você já digitou
   clear         limpa a tela (ou Ctrl+L)
+Tab completa comandos, flags e nomes (dois Tabs listam as opções). kubectl COMANDO --help mostra a ajuda do comando.
 O relógio do cluster anda sozinho; o botão +30s adianta 30 segundos.
 `);
 
@@ -366,34 +367,8 @@ export function montarExercicio(raiz, item) {
     };
   }
 
-  function completar(linha) {
-    // O -n já digitado escolhe o namespace (e sai da conta das palavras): kubectl logs -n estoque <Tab>.
-    const comNs = linha.match(/(?:^|\s)(?:-n|--namespace)(?:=|\s+)(\S+)(?=\s)/);
-    const ns = comNs?.[1] ?? estado.cluster.contexto.namespace;
-    const ps = (comNs ? linha.replace(comNs[0], ' ') : linha).trimStart().split(/\s+/);
-    const ultimo = ps.at(-1);
-    const base = linha.slice(0, linha.length - ultimo.length);
-    const opcoes = (lista) => lista.filter((o) => o.startsWith(ultimo)).map((o) => `${base}${o}`);
-    const nomes = (r) => estado.cluster.listar(r.kind, r.namespaced ? ns : undefined).map((o) => o.metadata.name);
-    if (ps.length === 1) return opcoes(['kubectl', 'curl', 'clear', 'help', 'ls', 'cat', 'history']);
-    if (ps[0] === 'cat' || ps.at(-2) === '-f') return opcoes(['.', ...Object.keys(estado.arquivos)]);
-    if (ps[0] !== 'kubectl') return [];
-    if (['-n', '--namespace'].includes(ps.at(-2))) return opcoes(nomes(acharRecurso('namespaces')));
-    if (ps.length === 2) return opcoes(SUBCOMANDOS);
-    const sub = ps[1];
-    if (ultimo.includes('/')) {
-      const [tipo] = ultimo.split('/');
-      const r = acharRecurso(tipo);
-      return r ? opcoes(nomes(r).map((n) => `${tipo}/${n}`)) : [];
-    }
-    if (COM_TIPO.has(sub) && ps.length === 3) return opcoes(todosOsRecursos().map((r) => r.plural));
-    if (['logs', 'exec'].includes(sub)) return opcoes(nomes(acharRecurso('pods')));
-    if (COM_TIPO.has(sub) && ps.length >= 4) {
-      const r = acharRecurso(ps[2]);
-      return r ? opcoes(nomes(r)) : [];
-    }
-    return [];
-  }
+  /** O Tab (src/k8s/completar.js): os comandos daqui (clear, help, history) entram na primeira palavra. */
+  const completar = (linha) => completarLinha(linha, { cluster: estado.cluster, arquivos: estado.arquivos, comandosExtras: ['clear', 'help', 'history'] });
 
   const terminal = criarTerminal($('#baixo-terminal'), { executar, completar });
   if (anterior) terminal.lembrar(anterior.terminal);

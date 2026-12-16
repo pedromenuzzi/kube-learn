@@ -182,8 +182,11 @@ function ler(cmd, operandos, entrada, arquivos) {
   return { textos: operandos.filter((f) => f in arquivos).map((f) => [f, arquivos[f]]), erro: faltam.map((f) => `${msg(f)}\n`).join(''), codigo: faltam.length ? codigo : 0 };
 }
 
-/** Separa as opções de letra (-n, -rn) dos operandos; as que levam valor (como o -n do head) pegam o próximo. */
-function opcoes(args, letras, comValor = '') {
+/**
+ * Separa as opções de letra (-n, -rn) dos operandos; as que levam valor (como o -n do head) pegam o próximo. `longas`:
+ * as opções longas do GNU que valem o mesmo que uma letra ({ 'ignore-case': 'i' }; --lines=5 vira o -n 5).
+ */
+function opcoes(args, letras, comValor = '', longas = {}) {
   const op = {};
   const resto = [];
   for (let i = 0; i < args.length; i++) {
@@ -196,7 +199,13 @@ function opcoes(args, letras, comValor = '') {
       resto.push(a);
       continue;
     }
-    if (a.startsWith('--')) return { invalida: a };
+    if (a.startsWith('--')) {
+      const [nome, ...valor] = a.slice(2).split('=');
+      const l = longas[nome];
+      if (!l) return { invalida: a };
+      op[l] = comValor.includes(l) ? (valor.length ? valor.join('=') : args[++i]) : true;
+      continue;
+    }
     for (let j = 1; j < a.length; j++) {
       const l = a[j];
       if (comValor.includes(l)) {
@@ -235,11 +244,14 @@ function grep({ args, entrada, arquivos }) {
   const padroes = [];
   const semE = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '-e') padroes.push(args[++i] ?? '');
+    if (args[i] === '-e' || args[i] === '--regexp') padroes.push(args[++i] ?? '');
     else if (/^-e./.test(args[i])) padroes.push(args[i].slice(2));
+    else if (args[i].startsWith('--regexp=')) padroes.push(args[i].slice('--regexp='.length));
     else semE.push(args[i]);
   }
-  const { op, resto, invalida } = opcoes(semE, 'ivcEwnqFo');
+  const { op, resto, invalida } = opcoes(semE, 'ivcEwnqFo', '', {
+    'ignore-case': 'i', 'invert-match': 'v', count: 'c', 'extended-regexp': 'E', 'word-regexp': 'w', 'line-number': 'n', quiet: 'q', silent: 'q', 'fixed-strings': 'F', 'only-matching': 'o',
+  });
   if (invalida) return naoEntende('grep', invalida, '-i -v -c -E -w -n -q -F -o -e');
   if (!padroes.length) {
     if (!resto.length) return resultado(2, '', "Usage: grep [OPTION]... PATTERNS [FILE]...\nTry 'grep --help' for more information.\n");
@@ -276,8 +288,13 @@ function grep({ args, entrada, arquivos }) {
 
 /** head e tail: -n N, -N; head -n -N (tudo menos as N últimas), tail -n +N (da linha N em diante). */
 function pontas(cmd, { args, entrada, arquivos }) {
-  const { op, resto, invalida } = opcoes(args.map((a) => a.replace(/^-(\d+)$/, '-n$1')), 'qv', 'n');
+  const { op, resto, invalida } = opcoes(args.map((a) => a.replace(/^-(\d+)$/, '-n$1')), 'qv', 'n', { lines: 'n' });
   if (invalida) return naoEntende(cmd, invalida, '-n N');
+  // -n (ou --lines) no fim, sem o número: o GNU para aqui.
+  if ('n' in op && op.n === undefined) {
+    const longa = args.some((a) => a === '--lines');
+    return resultado(1, '', `${cmd}: ${longa ? "option '--lines' requires an argument" : "option requires an argument -- 'n'"}\nTry '${cmd} --help' for more information.\n`);
+  }
   const n = String(op.n ?? '10');
   if (!/^[-+]?\d+$/.test(n)) return resultado(1, '', `${cmd}: invalid number of lines: ‘${n}’\n`);
   const fonte = ler(cmd, resto, entrada, arquivos);
@@ -290,7 +307,7 @@ function pontas(cmd, { args, entrada, arquivos }) {
 
 /** wc -l conta as quebras de linha (como o GNU: sem \n no fim, a última não conta); -w palavras; -c bytes. */
 function wc({ args, entrada, arquivos }) {
-  const { op, resto, invalida } = opcoes(args, 'lwcm');
+  const { op, resto, invalida } = opcoes(args, 'lwcm', '', { lines: 'l', words: 'w', bytes: 'c', chars: 'm' });
   if (invalida) return naoEntende('wc', invalida, '-l -w -c');
   const pedidos = ['l', 'w', 'c', 'm'].filter((l) => op[l]);
   const quais = pedidos.length ? pedidos : ['l', 'w', 'c'];
@@ -306,7 +323,7 @@ function wc({ args, entrada, arquivos }) {
 const ordem = new Intl.Collator('en').compare;
 
 function sort({ args, entrada, arquivos }) {
-  const { op, resto, invalida } = opcoes(args, 'rnu');
+  const { op, resto, invalida } = opcoes(args, 'rnu', '', { reverse: 'r', 'numeric-sort': 'n', unique: 'u' });
   if (invalida) return naoEntende('sort', invalida, '-r -n -u');
   const fonte = ler('sort', resto, entrada, arquivos);
   const numero = (l) => Number.parseFloat(l.trim()) || 0;
@@ -354,6 +371,138 @@ function cat({ args, entrada, arquivos }) {
   return resultado(fonte.codigo ? 1 : 0, fonte.textos.map(([, texto]) => texto).join(''), fonte.erro);
 }
 
+/** O --help dos filtros e dos comandos do bash: o texto do GNU/bash, só com as opções que este terminal entende. */
+const AJUDAS = {
+  grep: `Usage: grep [OPTION]... PATTERNS [FILE]...
+Search for PATTERNS in each FILE.
+Example: grep -i 'hello world' menu.h main.c
+PATTERNS can contain multiple patterns separated by newlines.
+
+Pattern selection and interpretation:
+  -E, --extended-regexp     PATTERNS are extended regular expressions
+  -F, --fixed-strings       PATTERNS are strings
+  -e, --regexp=PATTERNS     use PATTERNS for matching
+  -i, --ignore-case         ignore case distinctions in patterns and data
+  -w, --word-regexp         match only whole words
+
+Miscellaneous:
+  -v, --invert-match        select non-matching lines
+
+Output control:
+  -n, --line-number         print line number with output lines
+  -o, --only-matching       show only nonempty parts of lines that match
+  -q, --quiet, --silent     suppress all normal output
+  -c, --count               print only a count of selected lines per FILE
+
+With no FILE, read standard input.
+Exit status is 0 if any line is selected, 1 otherwise;
+if any error occurs and -q is not given, the exit status is 2.
+`,
+  head: `Usage: head [OPTION]... [FILE]...
+Print the first 10 lines of each FILE to standard output.
+
+With no FILE, or when FILE is -, read standard input.
+
+  -n, --lines=[-]NUM       print the first NUM lines instead of the first 10;
+                             with the leading '-', print all but the last
+                             NUM lines of each file
+  -q, --quiet, --silent    never print headers giving file names
+  -v, --verbose            always print headers giving file names
+
+NUM may have a multiplier suffix: b 512, kB 1000, K 1024, and so on.
+`,
+  tail: `Usage: tail [OPTION]... [FILE]...
+Print the last 10 lines of each FILE to standard output.
+
+With no FILE, or when FILE is -, read standard input.
+
+  -n, --lines=[+]NUM       output the last NUM lines, instead of the last 10;
+                             or use -n +NUM to skip NUM-1 lines at the start
+  -q, --quiet, --silent    never output headers giving file names
+  -v, --verbose            always output headers giving file names
+`,
+  wc: `Usage: wc [OPTION]... [FILE]...
+Print newline, word, and byte counts for each FILE, and a total line if
+more than one FILE is specified.  A word is a nonempty sequence of non white
+space delimited by white space characters or by start or end of input.
+
+With no FILE, or when FILE is -, read standard input.
+
+The options below may be used to select which counts are printed, always in
+the following order: newline, word, character, byte.
+  -c, --bytes            print the byte counts
+  -m, --chars            print the character counts
+  -l, --lines            print the newline counts
+  -w, --words            print the word counts
+`,
+  sort: `Usage: sort [OPTION]... [FILE]...
+Write sorted concatenation of all FILE(s) to standard output.
+
+With no FILE, or when FILE is -, read standard input.
+
+Ordering options:
+
+  -n, --numeric-sort          compare according to string numerical value
+  -r, --reverse               reverse the result of comparisons
+
+Other options:
+
+  -u, --unique              output only the first of an equal run
+`,
+  cat: `Usage: cat [OPTION]... [FILE]...
+Concatenate FILE(s) to standard output.
+
+With no FILE, or when FILE is -, read standard input.
+
+Examples:
+  cat f - g  Output f's contents, then standard input, then g's contents.
+  cat        Copy standard input to standard output.
+`,
+  awk: `Usage: awk [POSIX or GNU style options] [--] 'program' file ...
+POSIX options:		GNU long options: (standard)
+	-F fs			--field-separator=fs
+
+Examples:
+	awk '{ sum += $1 }; END { print sum }' file
+	awk -F: '{ print $1 }' /etc/passwd
+`,
+  base64: `Usage: base64 [OPTION]... [FILE]
+Base64 encode or decode FILE, or standard input, to standard output.
+
+With no FILE, or when FILE is -, read standard input.
+
+  -d, --decode          decode data
+  -w, --wrap=COLS       wrap encoded lines after COLS character (default 76).
+                          Use 0 to disable line wrapping
+`,
+  ls: `Usage: ls [OPTION]... [FILE]...
+List information about the FILEs (the current directory by default).
+`,
+  export: `export: export [-fn] [name[=value] ...] or export -p
+    Set export attribute for shell variables.
+
+    Marks each NAME for automatic export to the environment of subsequently
+    executed commands.  If VALUE is supplied, assign VALUE before exporting.
+
+    Exit Status:
+    Returns success unless an invalid option is given or NAME is invalid.
+`,
+  alias: `alias: alias [-p] [name[=value] ... ]
+    Define or display aliases.
+
+    Without arguments, \`alias' prints the list of aliases in the reusable
+    form \`alias NAME=VALUE' on standard output.
+
+    Otherwise, an alias is defined for each NAME whose VALUE is given.
+    A trailing space in VALUE causes the next word to be checked for
+    alias substitution when the alias is expanded.
+
+    Exit Status:
+    alias returns true unless a NAME is supplied for which no alias has been
+    defined.
+`,
+};
+
 /** Os comandos do terminal. `entrada`: a saída do comando de antes do | (null no primeiro); `cano`: a saída vai para um |. */
 const PROGRAMAS = {
   kubectl: ({ cluster, texto, arquivos, entrada }) => kubectl(cluster, texto, { arquivos: entrada === null ? arquivos : { ...arquivos, '-': entrada } }),
@@ -374,6 +523,9 @@ const PROGRAMAS = {
   alias: ({ cluster, args }) => apelidar(cluster, args),
 };
 PROGRAMAS.k = PROGRAMAS.kubectl;
+
+/** Os aliases do aluno neste cluster (alias k=kubectl), para o Tab: Map nome → valor. */
+export const aliasesDe = (cluster) => shellDe(cluster).aliases;
 
 /** Os comandos que o terminal entende (a tela do exercício usa esta lista: o resto é "command not found"). */
 export const COMANDOS = Object.keys(PROGRAMAS);
@@ -426,7 +578,8 @@ function rodarComando(cluster, bruto, arquivos, anterior, cano) {
   const [nome, ...args] = ps.slice(i);
   const programa = PROGRAMAS[nome];
   let r;
-  if (programa) r = programa({ cluster, texto, args, arquivos, entrada: anterior ? anterior.stdout : null, anterior, cano });
+  if (AJUDAS[nome] && args.includes('--help')) r = resultado(0, AJUDAS[nome], '');
+  else if (programa) r = programa({ cluster, texto, args, arquivos, entrada: anterior ? anterior.stdout : null, anterior, cano });
   else if (!anterior) r = resultado(127, '', `bash: ${nome}: command not found\n`);
   else r = resultado(127, '', `${t('bash: {cmd}: este terminal não tem esse comando. Depois de um | ele entende: {lista}.', { cmd: nome, lista: FILTROS })}\n`);
   if (!desvio) return r;

@@ -107,7 +107,7 @@ test('terminal: erro com a caixa "Na vida real", Tab completa e painel do cluste
 
   await entrada.fill('kubectl app');
   await entrada.press('Tab');
-  await expect(entrada).toHaveValue('kubectl apply');
+  await expect(entrada).toHaveValue('kubectl apply '); // como o bash: a palavra completa ganha o espaço
   await entrada.fill('kubectl apply -f .');
   await entrada.press('Enter');
   await expect(page.locator('.term-saida')).toContainText('deployment.apps/nginx created');

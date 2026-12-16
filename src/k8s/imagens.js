@@ -431,14 +431,16 @@ export const IMAGENS = {
     },
   },
   // Componentes do control plane e do DNS (para o `get pods -A` parecer um cluster de verdade).
-  ...Object.fromEntries(['etcd:3.6.4-0', 'kube-apiserver:v1.37.0', 'kube-controller-manager:v1.37.0', 'kube-scheduler:v1.37.0', 'coredns/coredns:v1.12.4', 'kube-proxy:v1.37.0', 'docker.io/kindest/kindnetd:v20260820-69b56db7', 'docker.io/kindest/local-path-provisioner:v20260820-69b56db7', 'metrics-server/metrics-server:v0.9.0']
-    .map((ref) => {
+  // O home lab sobe a v1.36 e treina o upgrade para a v1.37; a rede dele é o Flannel ou o Calico.
+  ...Object.fromEntries(Object.entries(['etcd:3.6.4-0', 'kube-apiserver:v1.37.0', 'kube-controller-manager:v1.37.0', 'kube-scheduler:v1.37.0', 'coredns/coredns:v1.12.4', 'kube-proxy:v1.37.0', 'docker.io/kindest/kindnetd:v20260820-69b56db7', 'docker.io/kindest/local-path-provisioner:v20260820-69b56db7', 'metrics-server/metrics-server:v0.9.0',
+    ...['v1.36.4', 'v1.37.1'].flatMap((v) => ['kube-apiserver', 'kube-controller-manager', 'kube-scheduler', 'kube-proxy'].map((c) => `${c}:${v}`)),
+    'docker.io/flannel/flannel:v0.27.4', 'docker.io/flannel/flannel-cni-plugin:v1.8.0-flannel1', 'docker.io/calico/node:v3.31.0', 'docker.io/calico/cni:v3.31.0', 'docker.io/calico/kube-controllers:v3.31.0']
+    .reduce((repos, ref) => {
       const [repo, tag] = ref.split(':');
-      return [repo.startsWith('docker.io/') ? repo : `registry.k8s.io/${repo}`, {
-        tamanho: 20_000_000, puxaEm: 1000, digest: 'a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5',
-        tags: { [tag]: { env: {}, entrypoint: [repo.split('/').pop()], comando: [repo.split('/').pop()], binarios: [repo.split('/').pop()], servidor: { portas: repo.includes('coredns') ? [53, 9153] : [] }, logs: () => [], paraEm: 0 } },
-      }];
-    })),
+      const nome = repo.startsWith('docker.io/') ? repo : `registry.k8s.io/${repo}`;
+      (repos[nome] ??= {})[tag] = { env: {}, entrypoint: [repo.split('/').pop()], comando: [repo.split('/').pop()], binarios: [repo.split('/').pop()], servidor: { portas: repo.includes('coredns') ? [53, 9153] : [] }, logs: () => [], paraEm: 0 };
+      return repos;
+    }, {})).map(([nome, tags]) => [nome, { tamanho: 20_000_000, puxaEm: 1000, digest: 'a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5', tags }])),
 };
 
 /** 'nginx:1.27' → { registry, repo, tag, completo: 'docker.io/library/nginx:1.27' }. */

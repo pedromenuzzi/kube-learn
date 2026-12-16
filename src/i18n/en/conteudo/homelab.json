@@ -1,0 +1,933 @@
+{
+ "hl-m0": {
+  "titulo": "Meet your lab",
+  "resumo": "Three freshly installed Ubuntu VMs and your laptop. No Kubernetes yet.",
+  "fixacao": [
+   {
+    "pergunta": "You are on your laptop and need to edit a file under /etc on worker1. How do you get there?",
+    "opcoes": [
+     [
+      "ssh worker1, then use sudo (or sudo -i) there to edit it",
+      "Right: the file lives on worker1, and /etc belongs to root. The exam works the same way: ssh into the node, then sudo."
+     ],
+     [
+      "sudo vim /etc/... on the laptop",
+      "The laptop's /etc is a different one: each machine has its own files."
+     ],
+     [
+      "kubectl edit node worker1",
+      "kubectl edit changes the Node object in the API, not the files on the machine."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-ssh": {
+  "titulo": "Visit the three machines",
+  "objetivo": "<p>You are on your laptop. On the same network there are three empty VMs: <code>cp1</code> (it will be the control plane), <code>worker1</code> and <code>worker2</code>. Log into each one, find its IP, and check how much memory and swap it has. Then go back to the laptop.</p>",
+  "porque": "<p>In the CKA exam every question starts on a different node: logging in over ssh, becoming root when needed and leaving the right way become reflexes. And looking at a machine before touching it is the first habit of anyone who runs a cluster.</p>",
+  "cka": "<p>In the exam, the task tells you which node to work on (<code>ssh cka-node01</code>). Forgetting to log into the right node is one of the most common mistakes.</p>",
+  "dicas": [
+   "To log into a remote machine over the network, Linux has a three-letter command.",
+   "Inside the VM, the <code>hostname</code> command has an option that shows the IPs; memory and swap show up in a 4-letter command (-h makes it readable). To go back: the same command that closes a terminal.",
+   "<code>ssh cp1</code>, then <code>hostname -I</code> and <code>free -h</code>, then <code>exit</code>. Repeat for worker1 and worker2."
+  ],
+  "criterios": {
+   "visitou": "Logged into {m}"
+  }
+ },
+ "hl-m1": {
+  "titulo": "Prepare the machines",
+  "resumo": "The prerequisites kubeadm checks: swap, kernel modules and IP forwarding. And making them survive a reboot.",
+  "fixacao": [
+   {
+    "pergunta": "You ran swapoff -a, but the node came back NotReady after a reboot. What was missing?",
+    "opcoes": [
+     [
+      "Removing swap from /etc/fstab",
+      "Right: swapoff only lasts until the next boot; fstab turns swap back on and the kubelet won't start."
+     ],
+     [
+      "Running swapoff -a twice",
+      "swapoff doesn't add up: the boot reads fstab again."
+     ],
+     [
+      "Reinstalling the kubelet",
+      "The kubelet is right to refuse swap; reinstalling doesn't change fstab."
+     ]
+    ]
+   },
+   {
+    "pergunta": "What is br_netfilter for on a Kubernetes node?",
+    "opcoes": [
+     [
+      "Making traffic on the Pods' bridge go through iptables (the kube-proxy rules)",
+      "Right: without it, traffic between Pods on the same bridge bypasses the Service rules."
+     ],
+     [
+      "Giving IPs to Pods",
+      "The network plugin (CNI) gives Pods their IPs."
+     ],
+     [
+      "Mounting image layers",
+      "That is overlay."
+     ]
+    ]
+   },
+   {
+    "pergunta": "Where do you put net.ipv4.ip_forward = 1 so it still applies after a reboot?",
+    "opcoes": [
+     [
+      "In a .conf file under /etc/sysctl.d/",
+      "Right: the boot (and sysctl --system) reads that directory."
+     ],
+     [
+      "In /etc/fstab",
+      "fstab is for disks and swap."
+     ],
+     [
+      "In ~/.bashrc",
+      ".bashrc only runs when someone opens a shell, and as a regular user."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-swap": {
+  "titulo": "Turn off swap, now and for good",
+  "objetivo": "<p>On all three VMs: turn swap off now <b>and</b> make sure it doesn't come back when the machine reboots.</p>",
+  "porque": "<p>The kubelet works out what fits on each node from real memory. With swap, a Pod that goes over its limit doesn't die: it slows down and hides the problem. That's why the kubelet, by default, refuses to start with swap on (<code>--fail-swap-on</code>). Turning it off just for now isn't enough: swap is in <code>/etc/fstab</code> and comes back on the next boot.</p>",
+  "cka": "<p>\"The node doesn't come back after a reboot\" is a troubleshooting classic. The first thing to look for in <code>journalctl -u kubelet</code> is swap.</p>",
+  "dicas": [
+   "These are two different things: the current state (one command) and what comes up at boot (a disk configuration file).",
+   "The command is the opposite of <code>swapon</code>, with the \"all\" option. The file is <code>/etc/fstab</code>: comment out the swap line (a <code>#</code> in front), with vim or sed.",
+   "<code>sudo swapoff -a</code> and <code>sudo sed -i '/\\sswap\\s/ s/^/#/' /etc/fstab</code> (check with <code>free -h</code> and <code>cat /etc/fstab</code>)."
+  ],
+  "criterios": {
+   "agora": "Swap off right now on {m}",
+   "fstab": "Swap removed from /etc/fstab on {m}"
+  }
+ },
+ "hl-modulos": {
+  "titulo": "Load the kernel modules",
+  "objetivo": "<p>On all three VMs: load the <code>overlay</code> and <code>br_netfilter</code> modules and make them load automatically at boot.</p>",
+  "porque": "<p><code>overlay</code> is the layered filesystem used by container images. <code>br_netfilter</code> makes traffic that crosses the Pods' bridge also go through iptables: without it, the kube-proxy rules can't see traffic between Pods on the same node, and Services fail in a way that's hard to understand.</p>",
+  "cka": "<p>Knowing where Linux keeps its boot settings (<code>/etc/modules-load.d/</code>, <code>/etc/sysctl.d/</code>, <code>/etc/fstab</code>) saves time in any node question.</p>",
+  "dicas": [
+   "A command loads a module now; a file in a configuration directory lists the ones loaded at boot.",
+   "The command is <code>modprobe</code>. The directory is <code>/etc/modules-load.d/</code>: a <code>.conf</code> file with one module per line. Check with <code>lsmod | grep br_netfilter</code>.",
+   "<code>sudo modprobe overlay && sudo modprobe br_netfilter</code> and <code>printf 'overlay\\nbr_netfilter\\n' | sudo tee /etc/modules-load.d/k8s.conf</code>."
+  ],
+  "criterios": {
+   "agora": "overlay and br_netfilter loaded on {m}",
+   "boot": "Both listed in /etc/modules-load.d on {m}"
+  }
+ },
+ "hl-sysctl": {
+  "titulo": "Turn on IP forwarding",
+  "objetivo": "<p>On all three VMs: <code>net.ipv4.ip_forward</code> must be <code>1</code> now and after any reboot.</p>",
+  "porque": "<p>The node becomes a router: packets arrive for a Pod and must be forwarded from one interface to another. With <code>ip_forward=0</code> Linux drops those packets, and kubeadm won't even start (it's a fatal preflight check).</p>",
+  "cka": "<p>The message <code>[ERROR FileContent--proc-sys-net-ipv4-ip_forward]</code> shows up right in <code>kubeadm init</code>/<code>join</code>. Recognizing it on sight saves minutes.</p>",
+  "dicas": [
+   "Runtime kernel parameters are read and written with <code>sysctl</code>. To persist them, there's a directory of <code>.conf</code> files.",
+   "Write <code>net.ipv4.ip_forward = 1</code> to a file under <code>/etc/sysctl.d/</code> and tell sysctl to reload all system settings.",
+   "<code>printf 'net.ipv4.ip_forward = 1\\n' | sudo tee /etc/sysctl.d/k8s.conf</code> and <code>sudo sysctl --system</code>. Check with <code>sysctl net.ipv4.ip_forward</code>."
+  ],
+  "criterios": {
+   "agora": "ip_forward = 1 right now on {m}",
+   "boot": "ip_forward = 1 in /etc/sysctl.d on {m}"
+  }
+ },
+ "hl-reboot": {
+  "titulo": "Trial by fire: reboot everything",
+  "objetivo": "<p>Reboot all three VMs. When they come back, swap must still be off, both modules loaded and <code>ip_forward</code> at 1. If something didn't come back, you found out now (and not at 3 a.m.).</p>",
+  "porque": "<p>Settings that only exist in memory vanish on the first reboot: a kernel update, a power outage, maintenance. Rebooting on purpose is the difference between \"it worked\" and \"it works\".</p>",
+  "cka": "<p>Node questions in the exam often end with \"and make sure it stays that way after a reboot\". Persistence earns points.</p>",
+  "dicas": [
+   "Rebooting a machine requires root. ssh drops when it reboots: just log in again.",
+   "Once it's back, check the three items with the same commands as the previous steps.",
+   "<code>sudo reboot</code> on each VM; then <code>ssh</code> again, <code>free -h</code>, <code>lsmod | grep -E 'overlay|br_netfilter'</code> and <code>sysctl net.ipv4.ip_forward</code>."
+  ],
+  "criterios": {
+   "reiniciou": "{m} rebooted",
+   "voltou": "{m} came back with everything in place"
+  }
+ },
+ "hl-m2": {
+  "titulo": "The container runtime",
+  "resumo": "The kubelet doesn't run containers: it asks containerd, through the CRI.",
+  "fixacao": [
+   {
+    "pergunta": "Why does \"sudo containerd config default > /etc/containerd/config.toml\" give Permission denied?",
+    "opcoes": [
+     [
+      "The redirection is done by your shell, which isn't root; sudo only applies to the command",
+      "Right: that's why the recipe uses | sudo tee file."
+     ],
+     [
+      "containerd can't write to /etc",
+      "Your shell is what tries to write, not containerd."
+     ],
+     [
+      "The -y is missing",
+      "-y belongs to apt."
+     ]
+    ]
+   },
+   {
+    "pergunta": "You changed containerd's config.toml, but nothing changed. What was missing?",
+    "opcoes": [
+     [
+      "Restarting containerd (systemctl restart containerd)",
+      "Right: the service only reads the file when it starts."
+     ],
+     [
+      "Running sysctl --system",
+      "sysctl is for kernel parameters."
+     ],
+     [
+      "Restarting the kubelet",
+      "The file belongs to containerd: it's the one that needs to reread it."
+     ]
+    ]
+   },
+   {
+    "pergunta": "Who creates a Pod's containers on a node?",
+    "opcoes": [
+     [
+      "The container runtime (containerd), at the kubelet's request through the CRI",
+      "Right: the kubelet decides, the runtime executes."
+     ],
+     [
+      "The kube-scheduler",
+      "The scheduler only picks the node."
+     ],
+     [
+      "The kube-apiserver",
+      "The apiserver stores the request; the work happens on the node."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-containerd": {
+  "titulo": "Install containerd",
+  "objetivo": "<p>On all three VMs: install <code>containerd</code> with apt and leave the service running and enabled at boot.</p>",
+  "porque": "<p>Kubernetes doesn't run containers: the kubelet talks to a runtime through the CRI (Container Runtime Interface). containerd is the most widely used runtime (Docker uses it under the hood). Without a runtime, the kubelet has nobody to talk to.</p>",
+  "cka": "<p>In the exam the runtime is already installed, but <code>crictl</code> (which talks to it) is a troubleshooting tool: <code>crictl ps</code> shows containers even when the API is down.</p>",
+  "dicas": [
+   "On a fresh Ubuntu, apt doesn't know which packages exist yet: refresh the list before installing.",
+   "<code>apt-get update</code> and then <code>apt-get install -y containerd</code>, with sudo. The package already enables the service; check with <code>systemctl status containerd</code>.",
+   "<code>sudo apt-get update && sudo apt-get install -y containerd</code> and <code>systemctl is-enabled containerd</code>."
+  ],
+  "criterios": {
+   "rodando": "containerd running on {m}",
+   "habilitado": "containerd enabled at boot on {m}"
+  }
+ },
+ "hl-cgroup": {
+  "titulo": "Match the cgroup driver",
+  "objetivo": "<p>On all three VMs: generate containerd's default configuration in <code>/etc/containerd/config.toml</code>, turn on runc's <code>SystemdCgroup</code> and make containerd read the new configuration.</p>",
+  "porque": "<p>Cgroups are what limit each container's CPU and memory. The kubelet (set up by kubeadm) uses the <code>systemd</code> driver; if containerd uses <code>cgroupfs</code>, two managers fight over the same resources and the control plane becomes unstable. Both need the same driver.</p>",
+  "cka": "<p>Editing a configuration file and <b>restarting the service</b> is a recurring pattern (containerd, kubelet). Editing and forgetting to restart is a classic mistake.</p>",
+  "dicas": [
+   "containerd itself prints the default configuration; you just need to save it to the file (the directory may not exist) and change one <code>false</code> to <code>true</code>.",
+   "<code>containerd config default</code> prints the file. Careful: <code>sudo cmd > /etc/arquivo</code> fails, because your shell does the writing, without sudo; use <code>| sudo tee</code>. Then change <code>SystemdCgroup = false</code> (sed or vim) and restart the service.",
+   "<code>sudo mkdir -p /etc/containerd</code>, <code>containerd config default | sudo tee /etc/containerd/config.toml</code>, <code>sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml</code> and <code>sudo systemctl restart containerd</code>."
+  ],
+  "criterios": {
+   "arquivo": "SystemdCgroup = true in config.toml on {m}",
+   "leu": "containerd restarted with the new configuration on {m}"
+  }
+ },
+ "hl-m3": {
+  "titulo": "kubeadm, kubelet and kubectl",
+  "resumo": "The three Kubernetes packages, from the official repository, at the right version and held.",
+  "fixacao": [
+   {
+    "pergunta": "What is apt-mark hold for on the Kubernetes packages?",
+    "opcoes": [
+     [
+      "Preventing an apt upgrade from changing the version outside a planned upgrade",
+      "Right: the version only changes when you unhold it, on purpose."
+     ],
+     [
+      "Making apt faster",
+      "It doesn't affect speed."
+     ],
+     [
+      "Installing dependencies",
+      "apt-get install is what installs dependencies."
+     ]
+    ]
+   },
+   {
+    "pergunta": "apt says \"Version 1.37.1-1.1 for kubeadm was not found\", but the version exists. What is the most likely cause?",
+    "opcoes": [
+     [
+      "The configured repository is still the v1.36 one: each minor version has its own",
+      "Right: change v1.36 to v1.37 in kubernetes.list and run apt-get update."
+     ],
+     [
+      "sudo was missing",
+      "Without sudo the error is a permission error on the dpkg lock."
+     ],
+     [
+      "kubeadm can't be upgraded",
+      "It can, and the upgrade actually starts with it."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-repo": {
+  "titulo": "Add the Kubernetes repository",
+  "objetivo": "<p>On all three VMs: add the <code>pkgs.k8s.io</code> repository for version <b>v1.36</b> (we'll practice upgrading to v1.37 later), with its signing key, and refresh the apt list.</p>",
+  "porque": "<p>Ubuntu doesn't ship kubeadm. The official repository has one address <b>per minor version</b> (v1.36, v1.37...): that's how the project keeps an <code>apt upgrade</code> from jumping versions behind your back. The GPG key guarantees the package really came from the project.</p>",
+  "cka": "<p>In the exam's upgrade task, switching the repository to the new version is the step everyone forgets: apt says the version \"was not found\".</p>",
+  "dicas": [
+   "There are three pieces: the key (downloaded and converted to apt's format), the repository line in a sources file, and <code>apt-get update</code>.",
+   "The key goes in <code>/etc/apt/keyrings/</code> (<code>curl</code> downloads <code>Release.key</code> and <code>gpg --dearmor</code> converts it). The repository line references that key in <code>signed-by</code>. It's all on the \"Installing kubeadm\" page.",
+   "<code>curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.36/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg</code>, then <code>echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.36/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list</code> and <code>sudo apt-get update</code>."
+  ],
+  "criterios": {
+   "repo": "v1.36 repository with key on {m}",
+   "lido": "apt-get update read the repository on {m}"
+  }
+ },
+ "hl-pacotes": {
+  "titulo": "Install and hold the packages",
+  "objetivo": "<p>On all three VMs: install <code>kubelet</code>, <code>kubeadm</code> and <code>kubectl</code> and <b>hold</b> all three so no system update changes their version.</p>",
+  "porque": "<p>In a cluster, the kubelet version can't be newer than the apiserver's, and upgrades have an order (control plane first). A careless <code>apt upgrade</code> would break that. By holding the packages, only you decide when to upgrade, in a planned upgrade.</p>",
+  "cka": "<p>In the exam's upgrade task you will unhold, install the exact version (<code>kubeadm=1.37.1-1.1</code>) and hold again.</p>",
+  "dicas": [
+   "One command installs all three; another, from the apt family, marks packages so they aren't upgraded.",
+   "<code>apt-get install -y</code> with the three names; then <code>apt-mark</code> with the hold action.",
+   "<code>sudo apt-get install -y kubelet kubeadm kubectl</code> and <code>sudo apt-mark hold kubelet kubeadm kubectl</code>."
+  ],
+  "criterios": {
+   "instalados": "kubelet, kubeadm and kubectl installed on {m}",
+   "travados": "All three held on {m}"
+  }
+ },
+ "hl-loop": {
+  "titulo": "The kubelet that keeps restarting",
+  "objetivo": "<p>Check the kubelet's state on one of the VMs (the service status and its journal) and answer.</p>",
+  "porque": "<p>Reading <code>systemctl status</code> and <code>journalctl -u kubelet</code> is the first step for almost every node problem. Here the \"error\" is expected, and understanding why saves you time.</p>",
+  "cka": "<p>For node troubleshooting: <code>systemctl status kubelet</code>, then <code>journalctl -u kubelet</code>. The cause is almost always written there.</p>",
+  "dicas": [
+   "systemd has one command for the state and another for each service's journal.",
+   "<code>systemctl status kubelet</code> and <code>journalctl -u kubelet</code>.",
+   "Look in the journal for the file the kubelet couldn't find."
+  ],
+  "enunciado": "The kubelet shows up as \"activating (auto-restart)\". Why?",
+  "opcoes": [
+   [
+    "It has no configuration yet: /var/lib/kubelet/config.yaml is only created by kubeadm init (or join)",
+    "Right: until kubeadm writes the configuration, the kubelet starts, can't find the file and exits. That's expected."
+   ],
+   [
+    "containerd is stopped",
+    "containerd is running; the journal talks about a file that doesn't exist."
+   ],
+   [
+    "The service wasn't enabled",
+    "It is enabled: that's why systemd keeps retrying."
+   ]
+  ]
+ },
+ "hl-m4": {
+  "titulo": "The control plane is born",
+  "resumo": "kubeadm init starts etcd, the apiserver, the scheduler and the controller-manager as static Pods.",
+  "fixacao": [
+   {
+    "pergunta": "You deleted /etc/kubernetes/manifests/kube-scheduler.yaml. What happens?",
+    "opcoes": [
+     [
+      "The kubelet stops the kube-scheduler; new Pods stay Pending with no node",
+      "Right: a static Pod lives off its file. Put the file back and it returns."
+     ],
+     [
+      "Nothing: the Deployment recreates it",
+      "There is no Deployment for the scheduler."
+     ],
+     [
+      "The apiserver stops",
+      "The apiserver has its own manifest."
+     ]
+    ]
+   },
+   {
+    "pergunta": "You lost the kubeadm init output. How do you add a worker to the cluster?",
+    "opcoes": [
+     [
+      "On cp1: kubeadm token create --print-join-command",
+      "Right: it creates a new token and prints the full join command."
+     ],
+     [
+      "Run kubeadm init again",
+      "That would create another cluster (and it won't even pass preflight with the first one running)."
+     ],
+     [
+      "Copy admin.conf to the worker",
+      "admin.conf is for kubectl; the worker's kubelet gets in through join."
+     ]
+    ]
+   },
+   {
+    "pergunta": "Why copy admin.conf to ~/.kube/config instead of using sudo kubectl?",
+    "opcoes": [
+     [
+      "So day-to-day work doesn't run as root; kubectl reads ~/.kube/config by default",
+      "Right: and sudo kubectl wouldn't even find your file (HOME becomes /root)."
+     ],
+     [
+      "Because admin.conf doesn't work",
+      "It works: it's the same credential."
+     ],
+     [
+      "Because kubectl only runs in /home",
+      "kubectl runs from any directory."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-init": {
+  "titulo": "kubeadm init on cp1",
+  "objetivo": "<p>On <code>cp1</code>, create the control plane with <code>kubeadm init</code>. First, decide the Pod IP range: in this lab we'll use Flannel, which expects <code>10.244.0.0/16</code>. If preflight complains, read the message: it tells you what's missing.</p>",
+  "porque": "<p><code>kubeadm init</code> generates the certificate authority and the certificates, writes the kubeconfigs and the control plane manifests, starts the kubelet and waits. The Pod range (<code>--pod-network-cidr</code>) becomes each node's <code>podCIDR</code>; without it, plugins like Flannel have nowhere to take IPs from.</p>",
+  "cka": "<p>Keep the init output: it has the kubeconfig commands and the <code>kubeadm join</code>. If you lose it, you can generate another join with <code>kubeadm token create --print-join-command</code>.</p>",
+  "dicas": [
+   "kubeadm needs root, and the Pod range is an init option.",
+   "The option is <code>--pod-network-cidr</code>. If it fails halfway, undo it with <code>kubeadm reset -f</code> before trying again.",
+   "<code>sudo kubeadm init --pod-network-cidr=10.244.0.0/16</code>"
+  ],
+  "criterios": {
+   "nasceu": "The control plane came up on cp1",
+   "cidr": "The Pod range was set at init"
+  }
+ },
+ "hl-kubeconfig": {
+  "titulo": "kubectl for your user",
+  "objetivo": "<p>On <code>cp1</code>, make <code>kubectl get nodes</code> work as the <code>aluno</code> user, <b>without sudo</b>.</p>",
+  "porque": "<p>kubectl reads credentials from a kubeconfig (by default <code>~/.kube/config</code>). The <code>admin.conf</code> kubeadm generated belongs to root and grants full power over the cluster: you copy it to your home and become the owner of the copy. Running everything with sudo is a bad habit.</p>",
+  "cka": "<p>In the exam every question starts with <code>kubectl config use-context ...</code>: the kubeconfig is what says which cluster and which user you're talking as.</p>",
+  "dicas": [
+   "The kubeadm init output itself tells you what to do \"as a regular user\".",
+   "Three steps: create the <code>~/.kube</code> directory, copy <code>/etc/kubernetes/admin.conf</code> to <code>~/.kube/config</code> (reading it needs sudo) and change the copy's owner to you.",
+   "<code>mkdir -p $HOME/.kube</code>, <code>sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config</code> and <code>sudo chown $(id -u):$(id -g) $HOME/.kube/config</code>."
+  ],
+  "criterios": {
+   "dono": "~/.kube/config on cp1 belongs to aluno",
+   "funciona": "kubectl worked as aluno, without sudo"
+  }
+ },
+ "hl-estaticos": {
+  "titulo": "Who started the control plane?",
+  "objetivo": "<p>List the Pods in <code>kube-system</code> and find out, on <code>cp1</code>, where <code>etcd-cp1</code>, <code>kube-apiserver-cp1</code> and the other two come from. Then answer.</p>",
+  "porque": "<p>The apiserver can't be created through the API (it doesn't exist yet!). The kubelet solves this by reading manifests from a directory and starting the Pods on its own: these are <b>static Pods</b>. What shows up in the API is just a mirror.</p>",
+  "cka": "<p>Static Pods are a sure exam topic: create one (just drop the YAML in the directory), find the directory (<code>staticPodPath</code> in <code>/var/lib/kubelet/config.yaml</code>) and fix a broken manifest.</p>",
+  "dicas": [
+   "The names end with the node name: that's a clue.",
+   "Look at the kubelet configuration in <code>/var/lib/kubelet/config.yaml</code>.",
+   "<code>sudo ls /etc/kubernetes/manifests</code>"
+  ],
+  "enunciado": "Who creates the control plane Pods, and from where?",
+  "opcoes": [
+   [
+    "The kubelet on cp1, from the YAMLs in /etc/kubernetes/manifests (static Pods)",
+    "Right: delete a file there and the Pod disappears; edit it and the kubelet recreates it."
+   ],
+   [
+    "A Deployment in kube-system",
+    "There is no Deployment for the apiserver: it would need the API to exist."
+   ],
+   [
+    "The kube-scheduler",
+    "The scheduler wasn't even running when they were born."
+   ]
+  ]
+ },
+ "hl-notready": {
+  "titulo": "Why NotReady?",
+  "objetivo": "<p>Look at the nodes and the Pods in all namespaces. Describe the <code>cp1</code> node and answer.</p>",
+  "porque": "<p>kubeadm doesn't install the Pod network on purpose: there are several plugins (Flannel, Calico, Cilium...) and the choice is yours. Until there is one, the kubelet reports that the network isn't ready.</p>",
+  "cka": "<p><code>kubectl describe node</code> shows the Conditions with the kubelet's message: it's the first place to look at a NotReady node.</p>",
+  "dicas": [
+   "The node's describe output has a conditions section.",
+   "Look for the Ready condition and its message.",
+   "<code>kubectl describe node cp1</code> and <code>kubectl get pods -A</code> (the CoreDNS ones are Pending)."
+  ],
+  "enunciado": "Why is cp1 NotReady and CoreDNS Pending?",
+  "opcoes": [
+   [
+    "There is no network plugin (CNI) yet: the kubelet says \"cni plugin not initialized\" and the node gets the not-ready taint",
+    "Right: once the CNI is installed, the node becomes Ready and CoreDNS starts."
+   ],
+   [
+    "CoreDNS is broken",
+    "It's waiting for a ready node, not broken."
+   ],
+   [
+    "The workers are missing",
+    "A single-node cluster also becomes Ready once it has networking."
+   ]
+  ]
+ },
+ "hl-m5": {
+  "titulo": "The Pod network (CNI)",
+  "resumo": "A network plugin gives Pods their IPs and connects the nodes to each other.",
+  "fixacao": [
+   {
+    "pergunta": "The Flannel Pods are in CrashLoopBackOff with \"pod cidr not assigned\". What happened?",
+    "opcoes": [
+     [
+      "kubeadm init ran without --pod-network-cidr, so the nodes have no podCIDR",
+      "Right: redo init (kubeadm reset -f) with the range, or use a CNI with its own IPAM, like Calico."
+     ],
+     [
+      "br_netfilter is missing",
+      "That would break Services, not the network registration."
+     ],
+     [
+      "CoreDNS is Pending",
+      "CoreDNS waits for the network; it isn't the cause."
+     ]
+    ]
+   },
+   {
+    "pergunta": "You need NetworkPolicy to work. Which of the lab's two CNIs do you pick?",
+    "opcoes": [
+     [
+      "Calico",
+      "Right: Calico enforces NetworkPolicy; Flannel alone only does networking."
+     ],
+     [
+      "Flannel",
+      "Flannel accepts the object but doesn't enforce the rule: traffic goes through."
+     ],
+     [
+      "Either one",
+      "No: with a CNI that doesn't enforce it, the NetworkPolicy exists and does nothing."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-cni": {
+  "titulo": "Install Flannel",
+  "objetivo": "<p>Install the Flannel network plugin in the cluster. The node must become <code>Ready</code> and CoreDNS <code>Running</code>. (Want NetworkPolicy to work? Calico is also available in the lab.)</p>",
+  "porque": "<p>The CNI gives each Pod an IP and lets a Pod on one node talk to a Pod on another. Flannel creates a simple overlay network (VXLAN); Calico also enforces NetworkPolicy. Flannel reads each node's range from its <code>podCIDR</code>, which came from <code>--pod-network-cidr</code>.</p>",
+  "cka": "<p>If the CNI Pods are in CrashLoopBackOff, read their logs (<code>kubectl logs -n kube-flannel ...</code>): the cause is usually the IP range.</p>",
+  "dicas": [
+   "A CNI is installed like any application: a manifest applied with kubectl.",
+   "The Flannel manifest is in the project's releases (kube-flannel.yml), and kubectl can apply straight from a URL.",
+   "<code>kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml</code> and then <code>kubectl get nodes -w</code>."
+  ],
+  "criterios": {
+   "pronto": "cp1 is Ready",
+   "dns": "CoreDNS is running"
+  }
+ },
+ "hl-m6": {
+  "titulo": "The workers join",
+  "resumo": "A bootstrap token and the CA hash: joining securely.",
+  "fixacao": [
+   {
+    "pergunta": "What is --discovery-token-ca-cert-hash for in kubeadm join?",
+    "opcoes": [
+     [
+      "Making sure the worker is talking to the right cluster (the expected CA)",
+      "Right: without it, someone in the middle could impersonate the apiserver."
+     ],
+     [
+      "Encrypting the token",
+      "The token is sent as is; the hash verifies the other end."
+     ],
+     [
+      "Choosing the kubelet version",
+      "The version comes from the installed package."
+     ]
+    ]
+   },
+   {
+    "pergunta": "The join fails with \"could not find a JWS signature ... for token ID\". What is the cause?",
+    "opcoes": [
+     [
+      "The token no longer exists (it expired, or it was mistyped)",
+      "Right: create another one on cp1 with kubeadm token create --print-join-command."
+     ],
+     [
+      "Swap is on",
+      "Swap shows up as a preflight warning and later in the kubelet."
+     ],
+     [
+      "The worker is already in the cluster",
+      "Then the error is kubelet.conf already exists."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-join": {
+  "titulo": "Add both workers to the cluster",
+  "objetivo": "<p>Make <code>worker1</code> and <code>worker2</code> join the cluster. All three nodes must show up <code>Ready</code>.</p>",
+  "porque": "<p><code>kubeadm join</code> uses a token (which expires in 24 h) to introduce itself and the CA hash to be sure it's talking to the right cluster and not an impostor. After that, the worker's kubelet gets its own certificate.</p>",
+  "cka": "<p>\"Add the node to the cluster\" may come up in the exam: a new token on the control plane, join on the node.</p>",
+  "dicas": [
+   "The join command was printed at the end of init. If you lost it or it expired, cp1 can generate another.",
+   "On cp1: <code>kubeadm token create</code> with the option that prints the whole join command. On the worker, run that command as root.",
+   "On cp1: <code>sudo kubeadm token create --print-join-command</code>. On each worker: <code>sudo kubeadm join 172.18.0.2:6443 --token ... --discovery-token-ca-cert-hash sha256:...</code>."
+  ],
+  "criterios": {
+   "pronto": "{m} is in the cluster and Ready"
+  }
+ },
+ "hl-papeis": {
+  "titulo": "Give the workers a role",
+  "objetivo": "<p>In the ROLES column of <code>kubectl get nodes</code>, the workers show up as <code>&lt;none&gt;</code>. Make them show <code>worker</code>.</p>",
+  "porque": "<p>The ROLES column isn't configuration: it just reads the <code>node-role.kubernetes.io/&lt;papel&gt;</code> labels. Understanding that a lot of Kubernetes is labels (and that labels guide the scheduler) is key.</p>",
+  "cka": "<p>Labeling a node (<code>kubectl label node</code>) is the basis of nodeSelector and affinity, both exam topics.</p>",
+  "dicas": [
+   "The role is a label on the node.",
+   "The label is <code>node-role.kubernetes.io/worker</code>, with an empty value.",
+   "<code>kubectl label node worker1 node-role.kubernetes.io/worker=</code> (and the same for worker2)."
+  ],
+  "criterios": {
+   "papel": "{m} has the worker role"
+  }
+ },
+ "hl-m7": {
+  "titulo": "The first application on your cluster",
+  "resumo": "A Deployment, a NodePort Service and access from outside: your cluster serving something.",
+  "fixacao": [
+   {
+    "pergunta": "The Service exists, but curl gets no answer. What is the first thing to check?",
+    "opcoes": [
+     [
+      "The Service's Endpoints (did the selector pick up the ready Pods?)",
+      "Right: kubectl get endpoints web (or endpointslices). Empty = wrong selector or Pods not ready."
+     ],
+     [
+      "Restart kube-proxy",
+      "Before touching kube-proxy, check that there's somewhere to forward to."
+     ],
+     [
+      "Delete the Service",
+      "Recreating it the same way gives the same result."
+     ]
+    ]
+   },
+   {
+    "pergunta": "Which command generates a Deployment's YAML without creating anything?",
+    "opcoes": [
+     [
+      "kubectl create deployment web --image=nginx --dry-run=client -o yaml",
+      "Right: the most used shortcut in the exam to start a manifest."
+     ],
+     [
+      "kubectl get deployment web -o yaml",
+      "That reads one that already exists."
+     ],
+     [
+      "kubectl explain deployment",
+      "explain shows the field documentation."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-web": {
+  "titulo": "Deploy web",
+  "objetivo": "<p>Create the <code>web</code> Deployment in the <code>default</code> namespace, with the <code>nginx</code> image and 3 replicas, all ready.</p>",
+  "porque": "<p>Now the cluster is yours: scheduler, kubelets and network working together. Look at which nodes the Pods landed on.</p>",
+  "cka": "<p>In the exam, creating with an imperative command (<code>kubectl create deployment</code>) is much faster than writing YAML. To tweak it, generate the YAML with <code>--dry-run=client -o yaml</code>.</p>",
+  "dicas": [
+   "A kubectl command creates a Deployment directly, with image and replicas.",
+   "<code>kubectl create deployment</code> has <code>--image</code> and <code>--replicas</code>.",
+   "<code>kubectl create deployment web --image=nginx --replicas=3</code> and <code>kubectl get pods -o wide</code>."
+  ],
+  "criterios": {
+   "pronto": "Deployment web with 3 ready replicas"
+  }
+ },
+ "hl-nodeport": {
+  "titulo": "Reach web from your laptop",
+  "objetivo": "<p>Expose <code>web</code> with a <code>NodePort</code> Service and open the nginx page <b>from the laptop</b>, through a node's IP.</p>",
+  "porque": "<p>A NodePort opens the same port (30000-32767) on <b>every</b> node; kube-proxy forwards to the Pods, wherever they are. It's the simplest way to reach the cluster from outside without a load balancer.</p>",
+  "cka": "<p><code>kubectl expose</code> is the quick path. Always check the Service's Endpoints: if there are none, the selector didn't pick up the Pods.</p>",
+  "dicas": [
+   "A kubectl command creates the Service from the Deployment.",
+   "<code>kubectl expose</code> with <code>--type</code> and <code>--port</code>; the assigned port shows up in <code>kubectl get svc</code>.",
+   "<code>kubectl expose deployment web --type=NodePort --port=80</code>, <code>kubectl get svc web</code>, and on the laptop <code>curl http://172.18.0.3:&lt;nodePort&gt;</code>."
+  ],
+  "criterios": {
+   "servico": "NodePort Service pointing to web",
+   "acesso": "The page responded on the laptop"
+  }
+ },
+ "hl-onde": {
+  "titulo": "Where did the Pods land?",
+  "objetivo": "<p>See which nodes the <code>web</code> Pods are on and answer.</p>",
+  "porque": "<p>The scheduler respects node taints. Understanding why a Pod <b>doesn't</b> go to a node is half of troubleshooting Pending.</p>",
+  "cka": "<p>To put a Pod on the control plane, it needs a toleration for <code>node-role.kubernetes.io/control-plane:NoSchedule</code>.</p>",
+  "dicas": [
+   "An option of get shows the NODE column.",
+   "Compare the nodes' taints in describe.",
+   "<code>kubectl get pods -o wide</code> and <code>kubectl describe node cp1 | grep -i taint</code>."
+  ],
+  "enunciado": "Why didn't any web Pod go to cp1?",
+  "opcoes": [
+   [
+    "cp1 has the node-role.kubernetes.io/control-plane:NoSchedule taint and web has no toleration for it",
+    "Right: kubeadm protects the control plane from regular workloads."
+   ],
+   [
+    "cp1 has no network",
+    "It does: it's Ready and runs CoreDNS."
+   ],
+   [
+    "The scheduler rolled the dice and got unlucky",
+    "With three replicas and spreading, cp1 would get one if it could."
+   ]
+  ]
+ },
+ "hl-m8": {
+  "titulo": "etcd backup and restore",
+  "resumo": "All cluster state lives in etcd. Backup is life insurance; restore is a sure CKA question.",
+  "fixacao": [
+   {
+    "pergunta": "etcdctl snapshot save hung and gave \"context deadline exceeded\". What do you check first?",
+    "opcoes": [
+     [
+      "The certificates and the https endpoint (--cacert, --cert, --key, --endpoints)",
+      "Right: without them the TLS handshake fails and etcdctl keeps trying until the deadline."
+     ],
+     [
+      "Disk space",
+      "A full disk would give a write error, not a connection deadline."
+     ],
+     [
+      "The kubectl version",
+      "kubectl isn't involved in the backup."
+     ]
+    ]
+   },
+   {
+    "pergunta": "After snapshot restore, what makes the cluster start using the restored data?",
+    "opcoes": [
+     [
+      "Pointing the etcd-data volume's hostPath in the etcd static manifest to the new directory",
+      "Right: the kubelet sees the manifest change and recreates etcd mounting the new directory."
+     ],
+     [
+      "kubectl apply -f /opt/etcd-backup.db",
+      "The snapshot isn't a manifest."
+     ],
+     [
+      "Restarting containerd",
+      "The manifest still points to the old directory."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-backup": {
+  "titulo": "Take an etcd snapshot",
+  "objetivo": "<p>With <code>web</code> running, save an etcd snapshot to <code>/opt/etcd-backup.db</code> on <code>cp1</code>.</p>",
+  "porque": "<p>etcd stores every object in the cluster. Losing etcd means losing the whole cluster (the machines survive, the cluster doesn't). etcd only accepts clients with a certificate: you need to point to the right CA, certificate and key.</p>",
+  "cka": "<p>The certificate paths are in the etcd manifest (<code>/etc/kubernetes/manifests/etcd.yaml</code>): <code>--trusted-ca-file</code>, <code>--cert-file</code>, <code>--key-file</code>. Copy them from there instead of memorizing.</p>",
+  "dicas": [
+   "The etcd client is <code>etcdctl</code> (package <code>etcd-client</code>). It talks to etcd at https://127.0.0.1:2379 and needs three certificate files.",
+   "The subcommand is <code>snapshot save</code>; the options are <code>--endpoints</code>, <code>--cacert</code>, <code>--cert</code> and <code>--key</code>. The paths are in etcd.yaml. You need root to read the key.",
+   "<code>sudo ETCDCTL_API=3 etcdctl snapshot save /opt/etcd-backup.db --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key</code>"
+  ],
+  "criterios": {
+   "arquivo": "Valid snapshot at /opt/etcd-backup.db",
+   "comWeb": "The snapshot was taken with web in the cluster"
+  }
+ },
+ "hl-restore": {
+  "titulo": "Disaster: web is gone",
+  "objetivo": "<p>Someone deleted the <code>web</code> Deployment. Restore etcd from <code>/opt/etcd-backup.db</code> into a new directory and make the etcd on <code>cp1</code> use it. <code>web</code> must come back.</p>",
+  "porque": "<p>Restore doesn't touch the running etcd: it creates a new data directory from the snapshot. Then you point the etcd static Pod at it, and the kubelet recreates etcd with the old data. Everything that changed after the backup is lost: that's why backups are routine, not an event.</p>",
+  "cka": "<p>In the exam: <code>etcdutl snapshot restore</code> with <code>--data-dir</code>, then the <code>hostPath</code> of the <code>etcd-data</code> volume in etcd.yaml. Wait for the API to come back (it can take a minute).</p>",
+  "dicas": [
+   "There are two steps: restore the file into a new data directory, and change the directory etcd mounts.",
+   "The restore is <code>etcdutl snapshot restore</code> with <code>--data-dir</code> (a directory that doesn't exist yet). The mounted directory is the <code>hostPath.path</code> of the <code>etcd-data</code> volume in <code>/etc/kubernetes/manifests/etcd.yaml</code>.",
+   "<code>sudo etcdutl snapshot restore /opt/etcd-backup.db --data-dir /var/lib/etcd-from-backup</code> and <code>sudo sed -i 's#path: /var/lib/etcd$#path: /var/lib/etcd-from-backup#' /etc/kubernetes/manifests/etcd.yaml</code> (or edit with vim)."
+  ],
+  "criterios": {
+   "pasta": "etcd uses the restored directory",
+   "web": "web is back"
+  }
+ },
+ "hl-m9": {
+  "titulo": "Cluster upgrade",
+  "resumo": "From v1.36 to v1.37: control plane first, one node at a time, without taking web down.",
+  "fixacao": [
+   {
+    "pergunta": "In what order do you upgrade a kubeadm cluster?",
+    "opcoes": [
+     [
+      "Control plane first (kubeadm, upgrade apply, kubelet), then the workers one by one",
+      "Right: the apiserver must never be older than the kubelets."
+     ],
+     [
+      "Workers first, to test",
+      "A kubelet newer than the apiserver isn't supported."
+     ],
+     [
+      "All at once",
+      "It takes everything down at the same time, with nowhere to move the Pods."
+     ]
+    ]
+   },
+   {
+    "pergunta": "You installed the new kubelet, but the node still shows the old version. What was missing?",
+    "opcoes": [
+     [
+      "systemctl daemon-reload and systemctl restart kubelet",
+      "Right: the old process keeps running until it's restarted."
+     ],
+     [
+      "kubeadm upgrade apply again",
+      "apply is for the control plane; the kubelet is a local service."
+     ],
+     [
+      "kubectl uncordon",
+      "uncordon lets Pods back onto the node; it doesn't change the version."
+     ]
+    ]
+   },
+   {
+    "pergunta": "Why --ignore-daemonsets in kubectl drain?",
+    "opcoes": [
+     [
+      "DaemonSet Pods (kube-proxy, CNI) don't leave the node: without the option, drain refuses to continue",
+      "Right: they're per node, so recreating them elsewhere makes no sense."
+     ],
+     [
+      "To delete the DaemonSets",
+      "Nothing is deleted: they're just ignored."
+     ],
+     [
+      "To make drain faster",
+      "Without the option, drain won't even start when there are DaemonSets."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-upgrade-cp": {
+  "titulo": "Upgrade the control plane",
+  "objetivo": "<p>Upgrade <code>cp1</code> to <b>v1.37.1</b>: kubeadm, the control plane and then the kubelet and kubectl. At the end, cp1 must be Ready on v1.37.1, accepting Pods again, with the packages held.</p>",
+  "porque": "<p>The order exists because the apiserver must be the newest version in the cluster: kubelets can lag behind, never get ahead. <code>kubeadm upgrade apply</code> replaces the static Pod manifests; the kubelet is upgraded separately, with the node drained.</p>",
+  "cka": "<p>It's one of the longest questions in the exam. Sequence: new repository → unhold and install kubeadm → <code>upgrade plan</code> → <code>upgrade apply</code> → drain → kubelet and kubectl → <code>daemon-reload</code> and restart → uncordon → hold.</p>",
+  "dicas": [
+   "First apt needs to see v1.37 (another repository). Then the new kubeadm upgrades the control plane, and only then the kubelet.",
+   "Change v1.36 to v1.37 in <code>/etc/apt/sources.list.d/kubernetes.list</code> and run <code>apt-get update</code>. Unhold with <code>apt-mark unhold</code>, install <code>kubeadm=1.37.1-1.1</code>, run <code>kubeadm upgrade apply v1.37.1</code>, then <code>kubectl drain cp1 --ignore-daemonsets</code>, the kubelet and kubectl at the same version, <code>systemctl daemon-reload && systemctl restart kubelet</code> and <code>kubectl uncordon cp1</code>.",
+   "<code>sudo sed -i 's/v1.36/v1.37/' /etc/apt/sources.list.d/kubernetes.list && sudo apt-get update</code>; <code>sudo apt-mark unhold kubeadm kubelet kubectl</code>; <code>sudo apt-get install -y kubeadm=1.37.1-1.1</code>; <code>sudo kubeadm upgrade apply v1.37.1</code>; <code>kubectl drain cp1 --ignore-daemonsets</code>; <code>sudo apt-get install -y kubelet=1.37.1-1.1 kubectl=1.37.1-1.1</code>; <code>sudo systemctl daemon-reload && sudo systemctl restart kubelet</code>; <code>kubectl uncordon cp1</code>; <code>sudo apt-mark hold kubeadm kubelet kubectl</code>."
+  ],
+  "criterios": {
+   "cp": "Control plane on v1.37.1",
+   "kubelet": "cp1 kubelet on v1.37.1",
+   "uncordon": "cp1 accepts Pods again (uncordon)",
+   "hold": "cp1 packages held again"
+  }
+ },
+ "hl-upgrade-workers": {
+  "titulo": "Upgrade the workers, one at a time",
+  "objetivo": "<p>Bring <code>worker1</code> and <code>worker2</code> to v1.37.1, <b>one at a time</b>, with the node drained during the swap. At the end, all three nodes Ready on v1.37.1 and accepting Pods.</p>",
+  "porque": "<p>Draining one node at a time keeps <code>web</code> up: the Pods move to the other nodes while this one is upgraded. Workers have no control plane: <code>kubeadm upgrade node</code> only updates the kubelet configuration.</p>",
+  "cka": "<p>Remember: <code>drain</code> and <code>uncordon</code> run where there's a kubeconfig (on cp1), and the package upgrade runs on the worker itself.</p>",
+  "dicas": [
+   "Same recipe as cp1, but on the worker kubeadm does <code>upgrade node</code> (not <code>apply</code>). drain and uncordon happen on cp1.",
+   "Per worker: on cp1 <code>kubectl drain &lt;worker&gt; --ignore-daemonsets</code>; on the worker the v1.37 repository, unhold, new kubeadm, <code>kubeadm upgrade node</code>, new kubelet, restart; on cp1 <code>kubectl uncordon</code>.",
+   "On worker1: <code>sudo sed -i 's/v1.36/v1.37/' /etc/apt/sources.list.d/kubernetes.list && sudo apt-get update && sudo apt-mark unhold kubeadm kubelet kubectl && sudo apt-get install -y kubeadm=1.37.1-1.1 && sudo kubeadm upgrade node && sudo apt-get install -y kubelet=1.37.1-1.1 kubectl=1.37.1-1.1 && sudo systemctl daemon-reload && sudo systemctl restart kubelet && sudo apt-mark hold kubeadm kubelet kubectl</code> (with drain and uncordon on cp1, before and after)."
+  ],
+  "criterios": {
+   "versao": "{m} kubelet on v1.37.1",
+   "drenou": "{m} was drained during the swap and came back (uncordon)"
+  }
+ },
+ "hl-m10": {
+  "titulo": "Node and control plane troubleshooting",
+  "resumo": "Two faults planted in your cluster. Find the cause before you touch anything.",
+  "fixacao": [
+   {
+    "pergunta": "A node is NotReady. What sequence do you follow?",
+    "opcoes": [
+     [
+      "kubectl describe node; on the node, systemctl status kubelet and journalctl -u kubelet",
+      "Right: first what the API knows, then what the kubelet says."
+     ],
+     [
+      "Delete the node and join it again",
+      "That hides the cause, and it comes back."
+     ],
+     [
+      "Reboot cp1",
+      "The problem is on the node that isn't responding."
+     ]
+    ]
+   },
+   {
+    "pergunta": "Pods stay Pending with no FailedScheduling event at all. What does that suggest?",
+    "opcoes": [
+     [
+      "The kube-scheduler isn't running",
+      "Right: if it were running and couldn't find a node, it would leave an event saying why."
+     ],
+     [
+      "The nodes are out of CPU",
+      "Then there would be a FailedScheduling with \"Insufficient cpu\"."
+     ],
+     [
+      "The Pod's image doesn't exist",
+      "Image errors only show up after the Pod goes to a node."
+     ]
+    ]
+   }
+  ]
+ },
+ "hl-ts-worker2": {
+  "titulo": "worker2 didn't come back",
+  "objetivo": "<p><code>worker2</code> rebooted overnight and stayed <code>NotReady</code>. Find out why, fix it and make sure it doesn't happen on the next reboot.</p>",
+  "porque": "<p>A NotReady node is almost always the kubelet. The path is always the same: <code>kubectl describe node</code> (what the API knows) and, on the node itself, <code>systemctl status kubelet</code> and <code>journalctl -u kubelet</code> (what the kubelet says).</p>",
+  "cka": "<p>Typical question: \"node X is NotReady, fix it and make the fix permanent\". The exam's 25% troubleshooting share is exactly this.</p>",
+  "dicas": [
+   "Start with what the node says about itself: log into it and look at the kubelet.",
+   "The kubelet journal states the cause in one line. Remember module 1: what comes back on reboot?",
+   "Swap came back: <code>sudo swapoff -a</code>, comment out the swap line in <code>/etc/fstab</code> and <code>sudo systemctl restart kubelet</code>."
+  ],
+  "criterios": {
+   "pronto": "worker2 is Ready",
+   "fstab": "Swap won't come back on worker2's next boot"
+  }
+ },
+ "hl-ts-scheduler": {
+  "titulo": "New Pods never leave Pending",
+  "objetivo": "<p>Since the last maintenance, every new Pod stays <code>Pending</code> and not even a node shows up in the NODE column. Create a test Pod to see it, find the cause and fix it.</p>",
+  "porque": "<p>Pending with no node and no FailedScheduling event means nobody is choosing a node: the scheduler is down. It's a static Pod, so the fix is in its manifest.</p>",
+  "cka": "<p>A control plane component down: <code>kubectl get pods -n kube-system</code>, then the manifest in <code>/etc/kubernetes/manifests/</code>. If the API is down too, use <code>crictl ps -a</code> on the control plane.</p>",
+  "dicas": [
+   "Who decides a Pod's node? Check whether it's running in kube-system.",
+   "Its Pod has an image error. The manifest is on cp1, in the static Pods directory.",
+   "On cp1: <code>sudo vim /etc/kubernetes/manifests/kube-scheduler.yaml</code> and fix the image tag to the cluster version (without the <code>-rc.0</code>)."
+  ],
+  "criterios": {
+   "manifesto": "The kube-scheduler manifest is correct",
+   "rodando": "The kube-scheduler is running"
+  }
+ },
+ "hl-simulado": {
+  "titulo": "Mock exam: from zero to cluster, no hints",
+  "objetivo": "<p>Three empty VMs again. No hints and against the clock, build the v1.36 cluster (cp1 + two workers, all Ready, with Flannel) and leave the <code>web</code> Deployment with 2 ready replicas. The official documentation is allowed (as in the exam).</p>",
+  "criterios": {
+   "nodes": "{m} is Ready",
+   "web": "Deployment web with 2 ready replicas"
+  }
+ }
+}

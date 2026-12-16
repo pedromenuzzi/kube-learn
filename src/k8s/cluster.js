@@ -55,8 +55,9 @@ export class Cluster {
    * nome (do cluster), contexto (do kubeconfig), uptime (há quanto tempo o cluster está de pé), kernel e metricas
    * (instala o metrics-server, que o kind não traz: sem ele, nada de kubectl top nem HPA).
    */
-  constructor({ nodes = NODES_PADRAO, semente = 'kube-learn', inicio = INICIO, nome = 'kube-learn', contexto = nome, uptime = '5m', kernel = '6.12.48-kube-learn', metricas = false } = {}) {
+  constructor({ nodes = NODES_PADRAO, semente = 'kube-learn', inicio = INICIO, nome = 'kube-learn', contexto = nome, uptime = '5m', kernel = '6.12.48-kube-learn', metricas = false, versao = VERSAO_SERVIDOR } = {}) {
     this.comMetricas = metricas;
+    this.versao = versao; // a versão do Kubernetes (o home lab sobe uma mais velha para treinar o upgrade)
     this.nome = nome;
     this.agora = inicio;
     this.aleatorio = criarAleatorio(semente);
@@ -545,7 +546,7 @@ export class Cluster {
     for (let i = 0; i < 50; i++) {
       const antes = this.rv;
       rodarControladores(this);
-      agendar(this);
+      if (!this.schedulerParado) agendar(this); // o kube-scheduler fora do ar (o home lab quebra o manifesto dele)
       this.kubelet.rodar();
       if (this.rv === antes) return;
     }
@@ -565,7 +566,8 @@ export class Cluster {
   }
 
   alocarIpPod(node) {
-    const base = node.spec.podCIDR.replace(/\.0\/24$/, '');
+    // Sem podCIDR (kubeadm init sem --pod-network-cidr), quem dá o IP é o IPAM do CNI: o pool do Calico, 192.168.x.
+    const base = node.spec.podCIDR?.replace(/\.0\/24$/, '') ?? `192.168.${this.ipDoNode(node).split('.').pop()}`;
     const n = this.proximoIp.get(base) ?? 2;
     this.proximoIp.set(base, n + 1);
     return `${base}.${n}`;
@@ -614,7 +616,7 @@ export class Cluster {
           daemonEndpoints: { kubeletEndpoint: { Port: 10250 } },
           nodeInfo: {
             architecture: 'amd64', bootID: this.aleatorio.uuid(), containerRuntimeVersion: 'containerd://2.3.4', kernelVersion: this.kernel,
-            kubeProxyVersion: '', kubeletVersion: VERSAO_SERVIDOR, machineID: id, operatingSystem: 'linux', osImage: 'Debian GNU/Linux 13 (trixie)', systemUUID: id,
+            kubeProxyVersion: '', kubeletVersion: cfg.versao ?? this.versao, machineID: id, operatingSystem: 'linux', osImage: 'Debian GNU/Linux 13 (trixie)', systemUUID: id,
           },
         },
       });
@@ -639,8 +641,8 @@ export class Cluster {
     }
     const nodes = this.listar('Node');
     const cp = nodes.find((n) => n.metadata.labels['node-role.kubernetes.io/control-plane'] !== undefined) ?? nodes[0];
-    const imagens = ['registry.k8s.io/etcd:3.6.4-0', 'registry.k8s.io/kube-apiserver:v1.37.0', 'registry.k8s.io/kube-controller-manager:v1.37.0', 'registry.k8s.io/kube-scheduler:v1.37.0', 'registry.k8s.io/coredns/coredns:v1.12.4'];
-    this.imagensDoSistema = [...imagens, 'registry.k8s.io/metrics-server/metrics-server:v0.9.0', 'registry.k8s.io/kube-proxy:v1.37.0', 'docker.io/kindest/kindnetd:v20260820-69b56db7', 'docker.io/kindest/local-path-provisioner:v20260820-69b56db7'];
+    const imagens = ['registry.k8s.io/etcd:3.6.4-0', `registry.k8s.io/kube-apiserver:${this.versao}`, `registry.k8s.io/kube-controller-manager:${this.versao}`, `registry.k8s.io/kube-scheduler:${this.versao}`, 'registry.k8s.io/coredns/coredns:v1.12.4'];
+    this.imagensDoSistema = [...imagens, 'registry.k8s.io/metrics-server/metrics-server:v0.9.0', `registry.k8s.io/kube-proxy:${this.versao}`, 'docker.io/kindest/kindnetd:v20260820-69b56db7', 'docker.io/kindest/local-path-provisioner:v20260820-69b56db7'];
     for (const n of nodes) for (const img of this.imagensDoSistema) this.kubelet.guardarImagem(n.metadata.name, img);
 
     // O disco padrão do kind: o local-path, que cria a pasta no node do primeiro pod que usar o PVC.
@@ -754,7 +756,7 @@ Cluster.prototype.criarDaemonSetsDoKind = function criarDaemonSetsDoKind(cp) {
         spec: {
           ...sistema, serviceAccountName: 'kube-proxy',
           containers: [{
-            name: 'kube-proxy', image: 'registry.k8s.io/kube-proxy:v1.37.0',
+            name: 'kube-proxy', image: `registry.k8s.io/kube-proxy:${this.versao}`,
             command: ['/usr/local/bin/kube-proxy', '--config=/var/lib/kube-proxy/config.conf', '--hostname-override=$(NODE_NAME)'],
             env: [{ name: 'NODE_NAME', valueFrom: { fieldRef: { apiVersion: 'v1', fieldPath: 'spec.nodeName' } } }],
             securityContext: { privileged: true },

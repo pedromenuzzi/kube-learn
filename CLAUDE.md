@@ -71,6 +71,9 @@ seção da fase pedida antes de mexer (fases em §15, simulador em §8, formato 
   ou linhas `helm ...`; `repoHelm: true` já cadastra o repositório kube-learn; `gitops: { arquivo: yaml }` liga o GitOps).
 - **Id publicado não muda:** o progresso do aluno é guardado pelo id; missão nova entra no fim de `tests/ids-conhecidos.json`
   (`tests/ids.test.js` falha se um id some ou é renomeado).
+- O **Home Lab** (`homelab.js`, rota `#/homelab`, simulador das VMs em `src/homelab/`) guarda o progresso pelo id do módulo e
+  do passo: passo novo entra no fim de `tests/ids-homelab.json`, e a solução dele em `tests/homelab.test.js` (cada passo começa
+  falhando e passa com os comandos do aluno).
 - **Missão com antipadrão óbvio leva pelo menos uma armadilha** (`armadilhas` do `problema()`: apagar a sonda, afrouxar a
   cota, tirar o limite), com a regra oculta "a trava continua lá" que a pega; o teste da trilha confere que nenhuma passa.
 - As regras de teste estão documentadas no topo de `src/verificacoes.js`. O teste da trilha

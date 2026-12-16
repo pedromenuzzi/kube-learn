@@ -30,6 +30,7 @@ export const CHAVES = {
   recordes: 'recordes', // { [idDoExercicio]: ms }: o menor tempo de cada exercício da Oficina do kubectl
   plantoes: 'plantoes', // { [idDoPlantao]: { ms, entregas } }: o tempo e as entregas da primeira vez que resolveu
   plantaoAberto: 'plantaoAberto', // { [idDoPlantao]: { ms, entregas } }: o plantão em andamento (sai ao resolver)
+  homelab: 'homelab', // { registro, concluidos, dicas, fixacao, aquecimento, simulado, recorde }: o seu home lab (refeito a partir do registro)
 };
 
 /** O que cada chave guarda, em português (a página de privacidade mostra esta lista). */
@@ -45,6 +46,7 @@ export const DESCRICOES = {
   recordes: 'O seu menor tempo em cada exercício da Oficina do kubectl.',
   plantoes: 'O tempo e o número de entregas de cada Plantão do dia que você atendeu (a primeira vez).',
   plantaoAberto: 'O tempo e as entregas do Plantão do dia que você começou e ainda não resolveu.',
+  homelab: 'O que você fez no Home Lab (os comandos, para refazer as máquinas), os passos concluídos, as dicas usadas e o seu tempo no simulado.',
 };
 
 /**
@@ -63,6 +65,7 @@ export const FORMAS = {
   recordes: {},
   plantoes: {},
   plantaoAberto: {},
+  homelab: {},
 };
 
 /** O valor tem a forma do padrão: nem null, nem outro tipo, nem lista no lugar de objeto (ou o contrário). */

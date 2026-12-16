@@ -5,15 +5,19 @@ import { escapar } from './util.js';
 import { icone } from './icones.js';
 import { criarEditor } from './editor.js';
 import { t } from '../i18n.js';
+import { prefixoComum, palavraDaCandidata, emColunas } from '../k8s/completar.js';
 
-const PROMPT = 'aluno@kube-learn:~$';
+const PROMPT_PADRAO = 'aluno@kube-learn:~$';
 const MAX_LINHAS = 1500;
 
 /**
- * opções: executar(linha) → { saida, codigo, observar?, sessao?, editar?, caixas? }; completar(linha) → [opções].
+ * opções: executar(linha) → { saida, codigo, observar?, sessao?, editar?, caixas? }; completar(linha) → as linhas candidatas
+ * inteiras (src/k8s/completar.js). Como o bash: o Tab escreve o começo comum; o segundo Tab seguido lista as candidatas.
  * `editar` (o kubectl edit): { titulo, arquivo, texto, concluir(texto) → outro resultado como este }.
  */
-export function criarTerminal(raiz, { executar, completar }) {
+export function criarTerminal(raiz, { executar, completar, prompt: promptDoHost = null }) {
+  // `prompt()`: o prompt do host muda (o home lab troca de máquina e de usuário: aluno@cp1:~$, root@cp1:~#).
+  const PROMPT = promptDoHost ? promptDoHost().trimEnd() : PROMPT_PADRAO;
   raiz.classList.add('terminal');
   raiz.innerHTML = `
     <div class="term-saida" role="log" aria-live="polite" aria-label="${t('Saída do terminal')}"></div>
@@ -31,7 +35,8 @@ export function criarTerminal(raiz, { executar, completar }) {
   let posicao = 0;
   let observador = null;
   let sessao = null;
-  const promptAtual = () => (sessao ? sessao.prompt : `${PROMPT} `);
+  const promptAtual = () => (sessao ? sessao.prompt : promptDoHost ? promptDoHost() : `${PROMPT} `);
+  const atualizarPrompt = () => { if (!sessao) rotulo.textContent = promptAtual().trimEnd(); };
   const lista = () => (sessao ? historicoDaSessao : historico);
 
   const rolar = () => {
@@ -74,6 +79,7 @@ export function criarTerminal(raiz, { executar, completar }) {
     historico.push(linha);
     posicao = historico.length;
     const r = executar(linha);
+    atualizarPrompt();
     if (r.limpar) {
       saida.replaceChildren();
       return r;
@@ -85,7 +91,7 @@ export function criarTerminal(raiz, { executar, completar }) {
   function sairDaSessao() {
     sessao = null;
     posicao = historico.length;
-    rotulo.textContent = PROMPT;
+    rotulo.textContent = promptAtual().trimEnd();
   }
 
   function exibir(r) {
@@ -114,20 +120,21 @@ export function criarTerminal(raiz, { executar, completar }) {
       <h2 id="edicao-titulo"><code>${escapar(pedido.titulo)}</code></h2>
       <p class="edicao-arquivo">${escapar(pedido.arquivo)}</p>
       <div class="edicao-editor"></div>
-      <p id="edicao-ajuda" class="nota">${t('Ctrl+S salva e sai (:wq); Esc sai sem salvar (:q!). As linhas que começam com # são ignoradas.')}</p>
+      <p id="edicao-ajuda" class="nota">${pedido.ajuda ?? t('Ctrl+S salva e sai (:wq); Esc sai sem salvar (:q!). As linhas que começam com # são ignoradas.')}</p>
       <p class="edicao-botoes">
         <button type="button" data-acao="sair">${t('Sair sem salvar')} <kbd>:q!</kbd></button>
         <button type="button" class="botao-forte" data-acao="salvar">${t('Salvar e sair')} <kbd>:wq</kbd></button>
       </p>`;
     raiz.append(d);
     let texto = pedido.texto;
-    const ed = criarEditor(d.querySelector('.edicao-editor'), { texto, rotulo: t('Arquivo do kubectl edit: {arquivo}', { arquivo: pedido.arquivo }), aoMudar: (novo) => { texto = novo; } });
+    const ed = criarEditor(d.querySelector('.edicao-editor'), { texto, rotulo: pedido.rotulo ?? t('Arquivo do kubectl edit: {arquivo}', { arquivo: pedido.arquivo }), aoMudar: (novo) => { texto = novo; } });
     const fechar = (salvo) => {
       ed.destruir();
       d.close();
       d.remove();
       entrada.focus();
       exibir(pedido.concluir(salvo ? texto : pedido.texto));
+      atualizarPrompt();
     };
     d.addEventListener('click', (e) => {
       const acao = e.target.closest('[data-acao]')?.dataset.acao;
@@ -154,24 +161,48 @@ export function criarTerminal(raiz, { executar, completar }) {
     rodar(linha);
   });
 
+  /** Quanto cabe numa linha da saída, em letras (para as colunas do duplo Tab). */
+  const larguraEmLetras = () => {
+    const medida = document.createElement('pre');
+    medida.style.cssText = 'position:absolute;visibility:hidden;margin:0';
+    medida.textContent = 'x'.repeat(10);
+    saida.append(medida);
+    const letra = medida.getBoundingClientRect().width / 10;
+    medida.remove();
+    return letra > 0 && saida.clientWidth > 0 ? Math.floor(saida.clientWidth / letra) - 2 : 80;
+  };
+
+  let tabAntes = false; // o Tab anterior foi a última tecla (o segundo Tab seguido lista as candidatas)
+  function completarComTab() {
+    const linha = entrada.value;
+    const opcoes = completar(linha);
+    const seguido = tabAntes;
+    tabAntes = true;
+    if (!opcoes.length) return;
+    if (opcoes.length === 1) {
+      entrada.value = opcoes[0];
+      return;
+    }
+    const comum = prefixoComum(opcoes);
+    if (comum.length > linha.length) entrada.value = comum;
+    else if (seguido) {
+      escrever(`${promptAtual()}${linha}`, 'term-comando');
+      escrever(emColunas(opcoes.map((o) => palavraDaCandidata(linha, o)), larguraEmLetras()));
+    }
+  }
+
   entrada.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') tabAntes = false;
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       const h = lista();
       if (!h.length) return;
       e.preventDefault();
       posicao = Math.max(0, Math.min(h.length, posicao + (e.key === 'ArrowUp' ? -1 : 1)));
       entrada.value = h[posicao] ?? '';
-    } else if (e.key === 'Tab' && entrada.value.trim() && !sessao) {
-      // Com texto, o Tab completa; com a linha vazia, ele segue para o próximo elemento da página.
-      const opcoes = completar(entrada.value);
-      if (!opcoes.length) return;
+    } else if (e.key === 'Tab' && !e.shiftKey && entrada.value.trim() && !sessao) {
+      // Com texto, o Tab completa (e fica na linha, como no bash); com a linha vazia ou Shift+Tab, segue pela página.
       e.preventDefault();
-      if (opcoes.length === 1) entrada.value = opcoes[0];
-      else {
-        const comum = opcoes.reduce((a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(0, i); });
-        if (comum.length > entrada.value.length) entrada.value = comum;
-        else escrever(opcoes.map((o) => o.split(' ').pop()).join('  '));
-      }
+      completarComTab();
     } else if (e.key === 'c' && e.ctrlKey && !window.getSelection()?.toString()) {
       e.preventDefault();
       if (observador) pararObservador();

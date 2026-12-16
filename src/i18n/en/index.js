@@ -20,6 +20,7 @@ import { REGRAS, STATUS } from './explicacoes.js';
 import uiExercicio from './ui-exercicio.js';
 import uiPaginas from './ui-paginas.js';
 import uiEngajamento from './ui-engajamento.js';
+import uiHomelab from './ui-homelab.js';
 
 export const itens = {
   ...nivel0, ...nivel1, ...nivel2, ...nivel3, ...nivel4, ...nivel5, ...nivel6, ...nivel7, ...nivel8, ...nivel9, ...nivel10, ...nivel11, ...troubleshooting, ...quizzes, ...oficina,
@@ -29,7 +30,7 @@ export const itens = {
 // só na tela do exercício (carregarEsquemaIngles, em src/k8s/esquema.js).
 export { glossario };
 export const explicacoes = { REGRAS, STATUS };
-export const ui = { ...uiExercicio, ...uiPaginas, ...uiEngajamento };
+export const ui = { ...uiExercicio, ...uiPaginas, ...uiEngajamento, ...uiHomelab };
 
 export const niveis = {
   0: { titulo: 'Containers', descricao: 'Run your first Pod and practice using images, containers, registries, and tags.' },

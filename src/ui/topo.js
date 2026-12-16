@@ -10,7 +10,7 @@ import { idioma, t } from '../i18n.js';
 import { icone, marcaNavio } from './icones.js';
 
 // [href, ícone, rótulo, rótulo curto (no celular e no tablet, onde o topo aperta)]
-const LINKS = () => [['#/trilha', 'trilha', t('Trilha')], ['#/troubleshooting', 'alerta', 'Troubleshooting', 'Debug'], ['#/livre', 'terminal', 'Playground'], ['#/glossario', 'livro', t('Glossário')], ['#/revisao', 'cartas', t('Revisão')]];
+const LINKS = () => [['#/trilha', 'trilha', t('Trilha')], ['#/troubleshooting', 'alerta', 'Troubleshooting', 'Debug'], ['#/homelab', 'casa', 'Home Lab', 'Lab'], ['#/livre', 'terminal', 'Playground'], ['#/glossario', 'livro', t('Glossário')], ['#/revisao', 'cartas', t('Revisão')]];
 
 export function montarTopo(topo) {
   const lingua = idioma();
@@ -18,7 +18,7 @@ export function montarTopo(topo) {
     <div class="topo-dentro">
       <a class="marca" href="#/">${marcaNavio()}<span class="marca-nome">kube-learn</span></a>
       <nav class="nav" aria-label="${t('Principal')}">
-        <ul>${LINKS().map(([href, ic, rotulo, curto]) => `<li><a href="${href}">${icone(ic)}<span>${curto ? `<span class="rotulo-longo">${rotulo}</span><span class="rotulo-curto">${curto}</span>` : rotulo}</span>${href === '#/revisao' ? '<span class="contagem" hidden></span>' : ''}</a></li>`).join('')}</ul>
+        <ul>${LINKS().map(([href, ic, rotulo, curto]) => `<li><a href="${href}">${icone(ic)}<span>${curto ? `<span class="rotulo-longo">${rotulo}</span><span class="rotulo-curto" aria-hidden="true">${curto}</span>` : rotulo}</span>${href === '#/revisao' ? '<span class="contagem" hidden></span>' : ''}</a></li>`).join('')}</ul>
       </nav>
       <div class="topo-direita">
         <a class="placar-topo" href="#/trilha" title="${t('Seu placar')}"></a>

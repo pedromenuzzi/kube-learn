@@ -6,6 +6,7 @@ export const ROTAS = {
   '/ex': { titulo: 'Exercício', comParametro: true },
   '/livre': { titulo: 'Playground livre' },
   '/troubleshooting': { titulo: 'Troubleshooting' },
+  '/homelab': { titulo: 'Home Lab' },
   '/oficina': { titulo: 'Oficina do kubectl' },
   '/plantao': { titulo: 'Plantão do dia' },
   '/diario': { titulo: 'Diário de bordo' },
