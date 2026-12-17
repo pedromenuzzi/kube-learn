@@ -146,7 +146,11 @@ function montar(main) {
       diaMarcado = true;
       registrarDia(hojeLocal());
     }
-    if (r.editar) r.editar = { ...r.editar, ajuda: t('Ctrl+S salva e sai (:wq); Esc sai sem salvar (:q!).'), rotulo: t('Editando {arquivo}', { arquivo: r.editar.arquivo }), concluir: (texto) => { const x = r.editar.concluir(texto); salvar(); conferir(); return x; } };
+    if (r.editar) {
+      // Guarda o concluir do lab antes de trocar r.editar: dentro da função nova, r.editar já é ela mesma.
+      const { concluir } = r.editar;
+      r.editar = { ...r.editar, ajuda: t('Ctrl+S salva e sai (:wq); Esc sai sem salvar (:q!).'), rotulo: t('Editando {arquivo}', { arquivo: r.editar.arquivo }), concluir: (texto) => { const x = concluir(texto); salvar(); conferir(); return x; } };
+    }
     setTimeout(conferir);
     return r;
   }
