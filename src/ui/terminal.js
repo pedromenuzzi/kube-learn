@@ -119,6 +119,7 @@ export function criarTerminal(raiz, { executar, completar, prompt: promptDoHost 
     d.innerHTML = `
       <h2 id="edicao-titulo"><code>${escapar(pedido.titulo)}</code></h2>
       <p class="edicao-arquivo">${escapar(pedido.arquivo)}</p>
+      ${pedido.aviso ? `<p class="edicao-aviso" role="alert">${escapar(pedido.aviso)}</p>` : ''}
       <div class="edicao-editor"></div>
       <p id="edicao-ajuda" class="nota">${pedido.ajuda ?? t('Ctrl+S salva e sai (:wq); Esc sai sem salvar (:q!). As linhas que começam com # são ignoradas.')}</p>
       <p class="edicao-botoes">

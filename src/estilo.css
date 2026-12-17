@@ -528,6 +528,7 @@ dialog.edicao .edicao-editor { flex: 1; min-height: 0; border: 1px solid var(--b
 dialog.edicao .edicao-editor .cm-editor { height: 100%; font-size: 0.9rem; }
 dialog.edicao .edicao-editor .cm-focused { outline: 0; box-shadow: inset 0 0 0 2px var(--destaque); }
 dialog.edicao .nota { margin: 0; }
+dialog.edicao .edicao-aviso { margin: 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--espera); border-radius: var(--raio); background: var(--espera-suave); color: var(--texto); font-size: 0.9rem; }
 dialog.edicao .edicao-botoes { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 dialog.edicao kbd { font-family: var(--mono); font-size: 0.8em; }
 dialog.feedback h2 { display: flex; align-items: center; gap: 0.5rem; }

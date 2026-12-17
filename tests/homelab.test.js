@@ -205,3 +205,23 @@ describe('Home Lab: o relógio e o Tab', () => {
     expect(lab.clusterAlcancavel()).toBeNull(); // nem o worker, nem o kubeconfig
   });
 });
+
+describe('Home Lab: o vim num arquivo do root', () => {
+  it('sem sudo: avisa [readonly] ao abrir e, ao salvar, diz para usar sudo; com sudo, comentar a swap no fstab funciona', () => {
+    const lab = new Lab();
+    lab.executar('ssh cp1');
+    const comentar = (texto) => texto.replace('\n/swap.img', '\n# /swap.img');
+
+    const semSudo = lab.executar('vim /etc/fstab');
+    expect(semSudo.editar.aviso).toContain('sudo vim /etc/fstab');
+    const falhou = semSudo.editar.concluir(comentar(semSudo.editar.texto));
+    expect(falhou.codigo).toBe(1);
+    expect(falhou.saida).toContain('E212');
+    expect(falhou.saida).toContain('sudo vim /etc/fstab');
+
+    const comSudo = lab.executar('sudo vim /etc/fstab');
+    expect(comSudo.editar.aviso).toBeUndefined();
+    expect(comSudo.editar.concluir(comentar(comSudo.editar.texto)).codigo).toBe(0);
+    expect(lab.executar('grep swap /etc/fstab').saida).toMatch(/^# \/swap\.img/m);
+  });
+});

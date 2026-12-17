@@ -186,7 +186,7 @@ export class Lab {
       const { texto } = r.editar;
       this.editPendente = r.editar.aplicar;
       extra.editar = {
-        titulo: r.editar.titulo, arquivo: r.editar.arquivo, texto,
+        titulo: r.editar.titulo, arquivo: r.editar.arquivo, texto, aviso: r.editar.aviso,
         concluir: (novo) => (novo === texto ? (this.editPendente = null, { saida: '', partes: [], codigo: 0 }) : this.processar({ e: novo })),
       };
     }
@@ -736,14 +736,19 @@ export class Lab {
     if (!arq && !L.existeDir(c.m, L.pai(caminho))) return erro(`"${alvo}" E212: Can't open file for writing\n`);
     const m = c.m;
     const root = c.root;
+    // Como o vim real: abrir um arquivo do root sem sudo funciona, mas é [readonly] e o :wq falha. Aqui avisa já na
+    // abertura (o diálogo não guarda o buffer depois do erro, então digitar tudo para perder no fim é pior que no vim).
+    const somenteLeitura = !L.podeGravar(m, caminho, root);
+    const comSudo = `sudo ${nome} ${alvo}`;
     return {
       codigo: 0,
       editar: {
         titulo: `${nome} ${alvo}`,
         arquivo: caminho,
         texto: arq?.texto ?? '',
+        ...(somenteLeitura ? { aviso: t('"{arquivo}" [readonly]: este arquivo é do root e você abriu sem sudo, então não vai conseguir salvar. Saia sem salvar e abra com {comando}.', { arquivo: alvo, comando: comSudo }) } : {}),
         aplicar: (novo) => {
-          if (!L.podeGravar(m, caminho, root)) return erro(`"${alvo}" E212: Can't open file for writing\n`);
+          if (!L.podeGravar(m, caminho, root)) return erro(`"${alvo}" E212: Can't open file for writing\nkube-learn: ${t('O arquivo é do root: abra de novo com {comando} (o que você digitou não foi salvo).', { comando: comSudo })}\n`);
           L.gravar(m, caminho, novo, { root });
           return ok(`"${alvo}" ${novo.split('\n').length - 1}L, ${novo.length}B written\n`);
         },

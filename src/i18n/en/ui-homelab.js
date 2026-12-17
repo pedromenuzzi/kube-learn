@@ -75,6 +75,8 @@ export default {
   'Este é o seu notebook: daqui não dá para sair. Use ssh cp1 (ou worker1, worker2) para entrar numa máquina.': 'This is your laptop: there is nowhere to exit to. Use ssh cp1 (or worker1, worker2) to log into a machine.',
   'Melhor não reiniciar o seu notebook: o lab está nas outras máquinas.': 'Better not reboot your laptop: the lab is on the other machines.',
   'Diga qual arquivo abrir: vim /caminho/do/arquivo.': 'Say which file to open: vim /path/to/file.',
+  '"{arquivo}" [readonly]: este arquivo é do root e você abriu sem sudo, então não vai conseguir salvar. Saia sem salvar e abra com {comando}.': '"{arquivo}" [readonly]: this file belongs to root and you opened it without sudo, so you won\'t be able to save. Quit without saving and open it with {comando}.',
+  'O arquivo é do root: abra de novo com {comando} (o que você digitou não foi salvo).': 'The file belongs to root: open it again with {comando} (what you typed was not saved).',
   'Confira a versão e o caminho da URL na documentação (Installing kubeadm).': 'Check the version and the URL path in the documentation (Installing kubeadm).',
   'No lab, a internet só tem o que a instalação precisa (o repositório do Kubernetes e os manifestos do Flannel e do Calico).': 'In the lab, the internet only has what the installation needs (the Kubernetes repository and the Flannel and Calico manifests).',
   'Na instalação do Kubernetes o gpg só é usado assim: ... | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg': 'In the Kubernetes installation gpg is only used like this: ... | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg',
